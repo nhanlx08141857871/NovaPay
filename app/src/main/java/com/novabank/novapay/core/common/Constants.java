@@ -16,6 +16,8 @@ public final class Constants {
     public static final int OTP_EXPIRY_SECONDS = 180;
     public static final int OTP_MAX_ATTEMPTS = 5;
     public static final int MAX_EKYC_IMAGE_BYTES = 200 * 1024;
+    public static final int MAX_AVATAR_IMAGE_BYTES = 48 * 1024;
+    public static final int MAX_AVATAR_URL_LENGTH = 120_000;
 
     public static final String ROLE_CUSTOMER = "CUSTOMER";
     public static final String ROLE_OFFICER = "OFFICER";
@@ -66,4 +68,8 @@ public final class Constants {
     public static final String BUNDLE_TX_ID = "bundle_tx_id";
     public static final String BUNDLE_CLIENT_SECRET = "bundle_client_secret";
     public static final String BUNDLE_TARGET_UID = "bundle_target_uid";
+    public static final String BUNDLE_EKYC_MODE = "bundle_ekyc_mode";
+    public static final String EKYC_MODE_UPDATE = "update";
+    public static final String BUNDLE_BIOMETRIC_PASSED = "bundle_biometric_passed";
+    public static final String BUNDLE_TRANSACTION_PIN = "bundle_transaction_pin";
 }

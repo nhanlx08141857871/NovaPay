@@ -8,5 +8,11 @@ public interface EkycRepository {
 
     Single<AppResult<String>> submitEkyc(String imageBase64, String targetUid);
 
+    Single<AppResult<String>> updateEkycPhoto(
+            String imageBase64,
+            boolean biometricPassed,
+            String transactionPin
+    );
+
     Single<AppResult<Long>> submitFaceCheck(String draftId, String imageBase64);
 }

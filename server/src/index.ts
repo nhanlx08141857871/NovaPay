@@ -39,6 +39,7 @@ app.use(createRateLimiter({ windowMs: MINUTE_MS, max: 300 }));
 app.use("/accounts/lookup", createRateLimiter({ windowMs: MINUTE_MS, max: 30 }));
 app.use("/ai/chat", createRateLimiter({ windowMs: MINUTE_MS, max: 20 }));
 app.use("/ekyc/submit", createRateLimiter({ windowMs: MINUTE_MS, max: 10 }));
+app.use("/ekyc/update-photo", createRateLimiter({ windowMs: MINUTE_MS, max: 10 }));
 app.use("/ekyc/review", createRateLimiter({ windowMs: MINUTE_MS, max: 30 }));
 app.use("/transactions/initiate", createRateLimiter({ windowMs: MINUTE_MS, max: 30 }));
 app.use("/transactions/confirm", createRateLimiter({ windowMs: MINUTE_MS, max: 20 }));

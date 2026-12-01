@@ -7,12 +7,23 @@ import {
   requireOfficer,
   sendApiError,
 } from "../middleware/auth";
+import {
+  EkycFaceNotFoundError,
+  FaceCheckService,
+  FaceCheckUnavailableError,
+  faceCheckService as defaultFaceCheckService,
+  isPlaceholderOrEmptyEkycImage,
+} from "../services/faceCheck";
 import { enqueueUserNotification } from "../services/notifications";
+import { PinService, PinServiceError, pinService as defaultPinService } from "../services/pin";
 
 export interface EkycRouteDeps {
   getDb?: () => FirebaseFirestore.Firestore;
   authMiddleware?: RequestHandler;
   officerMiddleware?: RequestHandler;
+  faceCheckService?: FaceCheckService;
+  pinService?: PinService;
+  now?: () => number;
 }
 
 const MAX_EKYC_IMAGE_BYTES = 200 * 1024;
@@ -57,6 +68,9 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
   const getDb = deps?.getDb ?? (() => admin.firestore());
   const auth = deps?.authMiddleware ?? requireAuth;
   const officer = deps?.officerMiddleware ?? requireOfficer;
+  const faceCheckSvc = deps?.faceCheckService ?? defaultFaceCheckService;
+  const pinSvc = deps?.pinService ?? defaultPinService;
+  const now = deps?.now ?? (() => Date.now());
 
   router.post("/submit", auth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
   const actor = req.user;
@@ -161,6 +175,207 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
     sendApiError(res, 500, "INTERNAL_ERROR", "Không thể lưu ảnh eKYC. Vui lòng thử lại.");
   }
 });
+
+  router.post(
+    "/update-photo",
+    auth,
+    async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+      const actor = req.user;
+      if (!actor) {
+        sendApiError(res, 401, "PERMISSION_DENIED", "Chưa xác thực người dùng.");
+        return;
+      }
+      if (actor.role === "OFFICER") {
+        sendApiError(
+          res,
+          403,
+          "PERMISSION_DENIED",
+          "Chỉ khách hàng mới được phép tự đổi ảnh khuôn mặt eKYC qua xác thực bảo mật."
+        );
+        return;
+      }
+
+      const body = (req.body ?? {}) as {
+        imageBase64?: unknown;
+        biometricPassed?: unknown;
+        transactionPin?: unknown;
+      };
+
+      let cleanBase64: string;
+      try {
+        cleanBase64 = normalizeAndValidateJpegBase64(body.imageBase64);
+      } catch (err) {
+        if (err instanceof RouteHttpError) {
+          sendApiError(res, err.statusCode, err.errorCode, err.message);
+          return;
+        }
+        sendApiError(res, 400, "INVALID_ARGUMENT", "Dữ liệu ảnh eKYC mới không hợp lệ.");
+        return;
+      }
+
+      const db = getDb();
+      const userRef = db.collection("users").doc(actor.uid);
+      const imageRef = db.collection("ekyc_images").doc(actor.uid);
+
+      const biometricPassed = body.biometricPassed === true;
+      const rawPin = typeof body.transactionPin === "string" ? body.transactionPin.trim() : "";
+
+      try {
+        // Kiểm tra hồ sơ khách hàng & trạng thái VERIFIED trước khi trừ lượt AI/PIN
+        const preUserSnap = await userRef.get();
+        if (!preUserSnap.exists) {
+          throw new RouteHttpError(400, "INVALID_ARGUMENT", "Không tìm thấy hồ sơ người dùng.");
+        }
+        const preUserData = preUserSnap.data() ?? {};
+        if (preUserData.status === "LOCKED") {
+          throw new RouteHttpError(
+            403,
+            "PERMISSION_DENIED",
+            "Tài khoản đang bị khóa, không thể đổi ảnh eKYC."
+          );
+        }
+
+        const preEkycStatus = ((preUserData.ekyc ?? {}) as { status?: string }).status;
+        if (preEkycStatus === "PENDING") {
+          throw new RouteHttpError(
+            409,
+            "EKYC_ALREADY_PENDING",
+            "Hồ sơ eKYC của bạn đang chờ nhân viên xét duyệt lại."
+          );
+        }
+        if (preEkycStatus !== "VERIFIED") {
+          throw new RouteHttpError(
+            400,
+            "EKYC_NOT_VERIFIED",
+            "Tài khoản chưa được xác thực eKYC. Vui lòng thực hiện định danh eKYC trước."
+          );
+        }
+
+        // Bắt buộc xác thực lớp 1 bằng Sinh trắc học hoặc Mã PIN giao dịch trước khi đối chiếu khuôn mặt
+        let authMethod: "PIN" | "BIOMETRIC";
+        if (rawPin.length > 0) {
+          const pinRes = await pinSvc.verifyTransactionPin(db, actor.uid, rawPin, now());
+          if (!pinRes.hasPin) {
+            if (!biometricPassed) {
+              throw new RouteHttpError(
+                400,
+                "BIOMETRIC_OR_PIN_REQUIRED",
+                "Tài khoản chưa thiết lập mã PIN giao dịch. Vui lòng xác thực sinh trắc học thiết bị."
+              );
+            }
+            authMethod = "BIOMETRIC";
+          } else {
+            authMethod = "PIN";
+          }
+        } else if (biometricPassed) {
+          authMethod = "BIOMETRIC";
+        } else {
+          throw new RouteHttpError(
+            400,
+            "BIOMETRIC_OR_PIN_REQUIRED",
+            "Vui lòng xác thực sinh trắc học hoặc mã PIN giao dịch trước khi đổi ảnh eKYC."
+          );
+        }
+
+        const oldImageSnap = await imageRef.get();
+        const oldImageBase64 = oldImageSnap.exists
+          ? String(oldImageSnap.data()?.imageBase64 ?? "")
+          : "";
+        if (isPlaceholderOrEmptyEkycImage(oldImageBase64)) {
+          throw new EkycFaceNotFoundError(
+            "Tài khoản chưa có ảnh khuôn mặt thật hợp lệ trong hồ sơ eKYC gốc để đối chiếu. Vui lòng liên hệ quầy giao dịch hỗ trợ."
+          );
+        }
+
+        // Đối chiếu khuôn mặt mới với ảnh eKYC gốc; lỗi AI sẽ fail-closed (503), không tự cho qua
+        const faceResult = await faceCheckSvc.verifyFaceMatch(oldImageBase64, cleanBase64);
+        if (!faceResult.matched) {
+          const reasonSuffix = faceResult.reason ? `: ${faceResult.reason}` : ".";
+          throw new RouteHttpError(
+            400,
+            "FACE_MISMATCH",
+            `Khuôn mặt mới không khớp với ảnh eKYC hiện tại${reasonSuffix}`
+          );
+        }
+
+        await db.runTransaction(async (tx) => {
+          const userSnap = await tx.get(userRef);
+          if (!userSnap.exists) {
+            throw new RouteHttpError(400, "INVALID_ARGUMENT", "Không tìm thấy hồ sơ người dùng.");
+          }
+          const userData = userSnap.data() ?? {};
+          if (userData.status === "LOCKED") {
+            throw new RouteHttpError(
+              403,
+              "PERMISSION_DENIED",
+              "Tài khoản đang bị khóa, không thể đổi ảnh eKYC."
+            );
+          }
+          const currentEkyc = (userData.ekyc ?? {}) as { status?: string };
+          if (currentEkyc.status !== "VERIFIED") {
+            throw new RouteHttpError(
+              409,
+              "EKYC_STATUS_CHANGED",
+              "Trạng thái eKYC đã thay đổi, vui lòng tải lại và thử lại."
+            );
+          }
+
+          tx.set(imageRef, {
+            imageBase64: cleanBase64,
+            capturedAt: FieldValue.serverTimestamp(),
+            capturedBy: actor.uid,
+          });
+
+          tx.update(userRef, {
+            "ekyc.status": "PENDING",
+            "ekyc.verifiedBy": null,
+            "ekyc.verifiedAt": null,
+            updatedAt: FieldValue.serverTimestamp(),
+          });
+
+          const auditRef = db.collection("audit_logs").doc();
+          tx.set(auditRef, {
+            actorUid: actor.uid,
+            action: "EKYC_PHOTO_UPDATE_REQUEST",
+            targetId: actor.uid,
+            details: {
+              authMethod,
+              confidence: faceResult.confidence ?? null,
+            },
+            createdAt: FieldValue.serverTimestamp(),
+          });
+
+          enqueueUserNotification(tx, db, actor.uid, {
+            category: "EKYC",
+            direction: null,
+            title: "Yêu cầu đổi ảnh eKYC đang chờ duyệt",
+            body: "Ảnh khuôn mặt mới đã khớp thông tin cũ và được chuyển về trạng thái chờ nhân viên ngân hàng phê duyệt lại.",
+            amount: null,
+            balanceAfter: null,
+            accountNumber: null,
+            txId: null,
+            deepLink: "novapay://profile",
+          });
+        });
+
+        res.status(200).json({ status: "PENDING" });
+      } catch (err) {
+        if (err instanceof RouteHttpError || err instanceof PinServiceError) {
+          sendApiError(res, err.statusCode, err.errorCode, err.message);
+          return;
+        }
+        if (err instanceof EkycFaceNotFoundError) {
+          sendApiError(res, err.statusCode, err.code, err.message);
+          return;
+        }
+        if (err instanceof FaceCheckUnavailableError) {
+          sendApiError(res, err.statusCode, err.code, err.message);
+          return;
+        }
+        sendApiError(res, 500, "INTERNAL_ERROR", "Không thể cập nhật ảnh eKYC. Vui lòng thử lại.");
+      }
+    }
+  );
 
   router.post(
     "/review",

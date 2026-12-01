@@ -61,4 +61,13 @@ public class UserRepositoryImpl implements UserRepository {
         }
         return userDataSource.updateAllowedProfileFields(uid, phone, address, avatarUrl);
     }
+
+    @Override
+    public Single<AppResult<Void>> updateMyAvatar(String avatarUrl) {
+        String uid = authDataSource.getCurrentUid();
+        if (uid == null || uid.isEmpty()) {
+            return Single.just(AppResult.error("UNAUTHENTICATED", "Phiên đăng nhập đã hết hạn."));
+        }
+        return userDataSource.updateAvatarOnly(uid, avatarUrl);
+    }
 }

@@ -21,6 +21,7 @@ import com.novabank.novapay.domain.usecase.security.ChangePasswordUseCase;
 import com.novabank.novapay.domain.usecase.security.GetSecurityStatusUseCase;
 import com.novabank.novapay.domain.usecase.security.SetTransactionPinUseCase;
 import com.novabank.novapay.domain.usecase.security.UpdateCheckingControlsUseCase;
+import com.novabank.novapay.domain.usecase.security.VerifyTransactionPinUseCase;
 import com.novabank.novapay.domain.usecase.user.ObserveMyProfileUseCase;
 
 import java.util.ArrayList;
@@ -42,6 +43,7 @@ public class SecuritySettingsViewModel extends ViewModel {
     private final GetSecurityStatusUseCase getSecurityStatusUseCase;
     private final ChangePasswordUseCase changePasswordUseCase;
     private final SetTransactionPinUseCase setTransactionPinUseCase;
+    private final VerifyTransactionPinUseCase verifyTransactionPinUseCase;
     private final UpdateCheckingControlsUseCase updateCheckingControlsUseCase;
     private final BiometricQuickLoginStore biometricQuickLoginStore;
     private final CompositeDisposable disposables = new CompositeDisposable();
@@ -53,6 +55,7 @@ public class SecuritySettingsViewModel extends ViewModel {
     private final SingleLiveEvent<Boolean> clearPasswordFieldsEvent = new SingleLiveEvent<>();
     private final SingleLiveEvent<Boolean> clearPinFieldsEvent = new SingleLiveEvent<>();
     private final SingleLiveEvent<Boolean> clearControlsPinEvent = new SingleLiveEvent<>();
+    private final SingleLiveEvent<String> pinVerifiedForEkycEvent = new SingleLiveEvent<>();
 
     private User lastUser;
     private SecurityStatus lastSecurityStatus = new SecurityStatus(false, null);
@@ -69,6 +72,7 @@ public class SecuritySettingsViewModel extends ViewModel {
             GetSecurityStatusUseCase getSecurityStatusUseCase,
             ChangePasswordUseCase changePasswordUseCase,
             SetTransactionPinUseCase setTransactionPinUseCase,
+            VerifyTransactionPinUseCase verifyTransactionPinUseCase,
             UpdateCheckingControlsUseCase updateCheckingControlsUseCase,
             BiometricQuickLoginStore biometricQuickLoginStore
     ) {
@@ -77,6 +81,7 @@ public class SecuritySettingsViewModel extends ViewModel {
         this.getSecurityStatusUseCase = getSecurityStatusUseCase;
         this.changePasswordUseCase = changePasswordUseCase;
         this.setTransactionPinUseCase = setTransactionPinUseCase;
+        this.verifyTransactionPinUseCase = verifyTransactionPinUseCase;
         this.updateCheckingControlsUseCase = updateCheckingControlsUseCase;
         this.biometricQuickLoginStore = biometricQuickLoginStore;
     }
@@ -176,6 +181,45 @@ public class SecuritySettingsViewModel extends ViewModel {
                                 clearPinFieldsEvent.setValue(Boolean.TRUE);
                                 emitCurrentState();
                                 messageResEvent.setValue(R.string.core_security_pin_success);
+                            } else {
+                                if (isPinErrorCode(result.getErrorCode())) {
+                                    pinRequiredFallback = true;
+                                    lastSecurityStatus = new SecurityStatus(
+                                            true,
+                                            lastSecurityStatus != null ? lastSecurityStatus.getPinLockedUntil() : null
+                                    );
+                                }
+                                emitCurrentState();
+                                dispatchError(result);
+                            }
+                        }, throwable -> {
+                            busy = false;
+                            emitCurrentState();
+                            messageResEvent.setValue(R.string.core_error_network_generic);
+                        })
+        );
+    }
+
+    public void verifyTransactionPinForEkycUpdate(@NonNull String rawPin) {
+        if (busy) {
+            return;
+        }
+        String normalizedPin = rawPin.trim();
+        if (!normalizedPin.matches("^\\d{6}$")) {
+            messageResEvent.setValue(R.string.core_security_ekyc_auth_pin_invalid_format);
+            return;
+        }
+        busy = true;
+        emitCurrentState();
+
+        disposables.add(
+                verifyTransactionPinUseCase.execute(normalizedPin)
+                        .observeOn(AndroidSchedulers.mainThread())
+                        .subscribe(result -> {
+                            busy = false;
+                            if (result.isSuccess() && Boolean.TRUE.equals(result.getData())) {
+                                emitCurrentState();
+                                pinVerifiedForEkycEvent.setValue(normalizedPin);
                             } else {
                                 if (isPinErrorCode(result.getErrorCode())) {
                                     pinRequiredFallback = true;
@@ -368,6 +412,10 @@ public class SecuritySettingsViewModel extends ViewModel {
 
     public SingleLiveEvent<Boolean> getClearControlsPinEvent() {
         return clearControlsPinEvent;
+    }
+
+    public SingleLiveEvent<String> getPinVerifiedForEkycEvent() {
+        return pinVerifiedForEkycEvent;
     }
 
     @Override

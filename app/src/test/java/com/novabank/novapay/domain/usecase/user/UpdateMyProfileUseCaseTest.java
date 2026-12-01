@@ -34,6 +34,11 @@ public class UpdateMyProfileUseCaseTest {
         public Single<AppResult<Void>> updateMyProfile(String phone, String address, String avatarUrl) {
             return Single.just(AppResult.success(null));
         }
+
+        @Override
+        public Single<AppResult<Void>> updateMyAvatar(String avatarUrl) {
+            return Single.just(AppResult.success(null));
+        }
     };
 
     private final UpdateMyProfileUseCase useCase = new UpdateMyProfileUseCase(stubRepository);
@@ -47,6 +52,14 @@ public class UpdateMyProfileUseCaseTest {
         ).blockingGet();
 
         assertTrue(result.isSuccess());
+
+        AppResult<Void> dataUriResult = useCase.execute(
+                "0901234567",
+                "19 Nguyễn Hữu Thọ, Quận 7, TP.HCM",
+                "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+        ).blockingGet();
+
+        assertTrue(dataUriResult.isSuccess());
     }
 
     @Test
@@ -74,5 +87,13 @@ public class UpdateMyProfileUseCaseTest {
         AppResult<Void> longAvatar = useCase.execute("0901234567", "Quận 7", "https://" + "h".repeat(2045)).blockingGet();
         assertTrue(longAvatar.isError());
         assertEquals("INVALID_AVATAR", longAvatar.getErrorCode());
+
+        AppResult<Void> oversizedDataUri = useCase.execute(
+                "0901234567",
+                "Quận 7",
+                "data:image/jpeg;base64," + "A".repeat(120_005)
+        ).blockingGet();
+        assertTrue(oversizedDataUri.isError());
+        assertEquals("INVALID_AVATAR", oversizedDataUri.getErrorCode());
     }
 }

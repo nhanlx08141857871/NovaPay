@@ -140,7 +140,9 @@
     <string name="core_profile_ekyc_cta">Thực hiện định danh eKYC</string>
     <string name="core_profile_phone_hint">Số điện thoại liên hệ</string>
     <string name="core_profile_address_hint">Địa chỉ cư trú</string>
-    <string name="core_profile_avatar_hint">Liên kết ảnh đại diện (tùy chọn)</string>
+    <string name="core_profile_avatar_change">Đổi ảnh đại diện</string>
+    <string name="core_profile_avatar_save_success">Đã cập nhật ảnh đại diện thành công.</string>
+    <string name="core_profile_avatar_invalid">Không thể đọc hoặc nén ảnh đã chọn. Vui lòng thử ảnh khác.</string>
     <string name="core_profile_save_action">Lưu thông tin</string>
     <string name="core_profile_save_success">Đã cập nhật thông tin liên hệ thành công.</string>
     <string name="core_profile_locked_readonly">Tài khoản đang bị khóa, không thể chỉnh sửa hồ sơ.</string>
@@ -152,6 +154,11 @@
     <string name="core_ekyc_capture_action">Chụp &amp; Gửi eKYC</string>
     <string name="core_ekyc_uploading">Đang nén ảnh &lt; 200KB và gửi hồ sơ…</string>
     <string name="core_ekyc_submit_success">Đã gửi ảnh eKYC thành công! Hồ sơ đang chờ duyệt.</string>
+    <string name="core_ekyc_update_title">Đổi ảnh khuôn mặt eKYC</string>
+    <string name="core_ekyc_update_subtitle">Đưa khuôn mặt vào khung để đối chiếu với ảnh gốc trước khi gửi duyệt lại</string>
+    <string name="core_ekyc_update_action">Xác thực &amp; Gửi duyệt lại</string>
+    <string name="core_ekyc_update_verifying">Đang đối chiếu khuôn mặt với hồ sơ gốc và gửi duyệt lại…</string>
+    <string name="core_ekyc_update_success">Ảnh mới đã khớp khuôn mặt cũ và chuyển về chờ nhân viên xét duyệt lại.</string>
 
     <string name="core_face_check_title">Xác thực khuôn mặt (&gt; 5.000.000 ₫)</string>
     <string name="core_face_check_subtitle">Đối chiếu khuôn mặt trực tiếp trước khi nhận mã OTP</string>
@@ -288,6 +295,24 @@
     <string name="core_security_controls_save_action">Lưu cấu hình tài khoản</string>
     <string name="core_security_controls_success">Đã cập nhật hạn mức và trạng thái tài khoản CHECKING.</string>
     <string name="core_security_controls_no_changes">Không có thay đổi cấu hình nào cần lưu.</string>
+
+    <string name="core_security_ekyc_section">Định danh khuôn mặt (eKYC)</string>
+    <string name="core_security_ekyc_desc_verified">Để đổi ảnh khuôn mặt eKYC, hệ thống yêu cầu xác thực sinh trắc học hoặc mã PIN giao dịch, đối chiếu khớp khuôn mặt hiện tại và chuyển trạng thái về Chờ duyệt lại.</string>
+    <string name="core_security_ekyc_desc_pending">Hồ sơ ảnh khuôn mặt mới của bạn đang ở trạng thái chờ nhân viên ngân hàng phê duyệt.</string>
+    <string name="core_security_ekyc_desc_unverified">Tài khoản chưa hoàn tất định danh khuôn mặt eKYC. Hãy thực hiện định danh ngay để mở khóa giao dịch.</string>
+    <string name="core_security_ekyc_update_action">Đổi ảnh khuôn mặt eKYC</string>
+    <string name="core_security_ekyc_start_action">Thực hiện định danh eKYC</string>
+    <string name="core_security_ekyc_pending_disabled">Đang chờ duyệt eKYC</string>
+    <string name="core_security_ekyc_auth_title">Xác thực bảo mật trước khi đổi eKYC</string>
+    <string name="core_security_ekyc_auth_subtitle">Xác nhận danh tính trước khi mở camera cập nhật ảnh eKYC</string>
+    <string name="core_security_ekyc_auth_biometric">Xác thực bằng Sinh trắc học</string>
+    <string name="core_security_ekyc_auth_pin">Xác thực bằng Mã PIN giao dịch</string>
+    <string name="core_security_ekyc_auth_pin_desc">Nhập mã PIN giao dịch 6 số để mở camera đối chiếu và cập nhật ảnh khuôn mặt eKYC.</string>
+    <string name="core_security_ekyc_auth_pin_hint">Mã PIN giao dịch (6 chữ số)</string>
+    <string name="core_security_ekyc_auth_pin_confirm">Xác nhận &amp; Mở camera</string>
+    <string name="core_security_ekyc_auth_pin_invalid_format">Vui lòng nhập đủ 6 chữ số mã PIN giao dịch.</string>
+    <string name="core_security_ekyc_auth_unavailable">Thiết bị chưa bật sinh trắc học hoặc khóa màn hình và tài khoản chưa cài mã PIN giao dịch. Vui lòng thiết lập mã PIN giao dịch 6 số phía trên trước.</string>
+    <string name="core_security_ekyc_auth_required">Vui lòng hoàn tất xác thực sinh trắc học hoặc mã PIN giao dịch trước khi đổi ảnh eKYC.</string>
 
     <string name="core_history_account_filter_hint">Lọc theo tài khoản</string>
     <string name="core_history_search_hint">Tìm theo nội dung, mã GD hoặc số tiền…</string>

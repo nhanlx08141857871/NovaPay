@@ -110,7 +110,7 @@ public class TransactionHistoryViewModel extends ViewModel {
 
     public void setDirectionFilter(@Nullable LedgerDirection directionOrNull) {
         this.currentDirection = directionOrNull;
-        reload();
+        applyFilterAndEmitIfLoaded();
     }
 
     public void setRangeMode(@NonNull TransactionHistoryUiState.RangeMode mode) {
@@ -158,8 +158,9 @@ public class TransactionHistoryViewModel extends ViewModel {
             toExclusive = today.plusDays(1).atStartOfDay(VIETNAM_ZONE).toInstant();
         }
 
+        // Tải toàn bộ chiều IN/OUT theo khoảng thời gian rồi lọc tại client để tránh phụ thuộc composite index (direction, createdAt) của Firestore.
         ledgerDisposables.add(
-                observeAccountLedgerUseCase.execute(selectedAccountId, currentDirection, fromInclusive, toExclusive)
+                observeAccountLedgerUseCase.execute(selectedAccountId, null, fromInclusive, toExclusive)
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(this::handleResult, throwable ->
                                 uiState.setValue(UiState.error(throwable.getMessage())))
@@ -183,7 +184,7 @@ public class TransactionHistoryViewModel extends ViewModel {
     }
 
     private void applyFilterAndEmit() {
-        List<LedgerEntry> filtered = LedgerFilterHelper.filterByKeyword(rawEntries, searchKeyword);
+        List<LedgerEntry> filtered = LedgerFilterHelper.filter(rawEntries, currentDirection, searchKeyword);
         if (filtered.isEmpty()) {
             uiState.setValue(UiState.empty());
             return;

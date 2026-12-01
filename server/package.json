@@ -15,7 +15,8 @@
     "test": "tsx scripts/runTests.ts",
     "seed": "tsx scripts/seed.ts",
     "cleanup:drafts": "tsx scripts/cleanupDrafts.ts",
-    "deploy:rules": "tsx scripts/deployRules.ts"
+    "deploy:rules": "tsx scripts/deployRules.ts",
+    "deploy:indexes": "tsx scripts/deployIndexes.ts"
   },
   "dependencies": {
     "@types/cors": "^2.8.17",

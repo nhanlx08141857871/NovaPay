@@ -9,17 +9,20 @@ import com.novabank.novapay.core.common.AppResult;
 import com.novabank.novapay.core.common.SingleLiveEvent;
 import com.novabank.novapay.core.common.UiState;
 import com.novabank.novapay.domain.usecase.ekyc.SubmitEkycUseCase;
+import com.novabank.novapay.domain.usecase.ekyc.UpdateEkycPhotoUseCase;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 @HiltViewModel
 public class EkycCaptureViewModel extends ViewModel {
 
     private final SubmitEkycUseCase submitEkycUseCase;
+    private final UpdateEkycPhotoUseCase updateEkycPhotoUseCase;
     private final CompositeDisposable disposables = new CompositeDisposable();
 
     private final MutableLiveData<UiState<EkycCaptureUiState>> uiState =
@@ -29,8 +32,12 @@ public class EkycCaptureViewModel extends ViewModel {
     private final SingleLiveEvent<String> submitSuccessEvent = new SingleLiveEvent<>();
 
     @Inject
-    public EkycCaptureViewModel(SubmitEkycUseCase submitEkycUseCase) {
+    public EkycCaptureViewModel(
+            SubmitEkycUseCase submitEkycUseCase,
+            UpdateEkycPhotoUseCase updateEkycPhotoUseCase
+    ) {
         this.submitEkycUseCase = submitEkycUseCase;
+        this.updateEkycPhotoUseCase = updateEkycPhotoUseCase;
     }
 
     public void onLivenessUpdated(FaceLivenessEvaluator.LivenessVerdict verdict) {
@@ -48,10 +55,21 @@ public class EkycCaptureViewModel extends ViewModel {
     }
 
     public void submitCapturedBase64(String imageBase64, String targetUid) {
+        executeEkycCall(submitEkycUseCase.execute(imageBase64, targetUid));
+    }
+
+    public void submitPhotoUpdateBase64(
+            String imageBase64,
+            boolean biometricPassed,
+            String transactionPin
+    ) {
+        executeEkycCall(updateEkycPhotoUseCase.execute(imageBase64, biometricPassed, transactionPin));
+    }
+
+    private void executeEkycCall(Single<AppResult<String>> call) {
         uiState.setValue(UiState.loading());
         disposables.add(
-                submitEkycUseCase.execute(imageBase64, targetUid)
-                        .observeOn(AndroidSchedulers.mainThread())
+                call.observeOn(AndroidSchedulers.mainThread())
                         .subscribe(this::handleSubmitResult, throwable ->
                                 uiState.setValue(UiState.error(throwable.getMessage())))
         );

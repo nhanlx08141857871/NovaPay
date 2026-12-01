@@ -3,6 +3,7 @@ package com.novabank.novapay.data.repository;
 import com.novabank.novapay.core.common.AppResult;
 import com.novabank.novapay.data.dto.SetTransactionPinRequestDto;
 import com.novabank.novapay.data.dto.UpdateAccountControlsRequestDto;
+import com.novabank.novapay.data.dto.VerifyTransactionPinRequestDto;
 import com.novabank.novapay.data.mapper.ApiErrorParser;
 import com.novabank.novapay.data.mapper.SecurityMapper;
 import com.novabank.novapay.data.remote.server.SecurityApi;
@@ -41,6 +42,14 @@ public class SecurityRepositoryImpl implements SecurityRepository {
     public Single<AppResult<SecurityStatus>> setTransactionPin(String currentPinOrNull, String newPin) {
         return securityApi.setTransactionPin(new SetTransactionPinRequestDto(currentPinOrNull, newPin))
                 .map(dto -> AppResult.success(SecurityMapper.toDomain(dto)))
+                .onErrorReturn(apiErrorParser::toErrorResult)
+                .subscribeOn(Schedulers.io());
+    }
+
+    @Override
+    public Single<AppResult<Boolean>> verifyTransactionPin(String pin) {
+        return securityApi.verifyTransactionPin(new VerifyTransactionPinRequestDto(pin))
+                .map(dto -> AppResult.success(dto.isOk()))
                 .onErrorReturn(apiErrorParser::toErrorResult)
                 .subscribeOn(Schedulers.io());
     }

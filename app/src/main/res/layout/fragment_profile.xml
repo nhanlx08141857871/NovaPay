@@ -62,16 +62,24 @@
                         android:orientation="horizontal">
 
                         <FrameLayout
-                            android:layout_width="52dp"
-                            android:layout_height="52dp"
-                            android:background="@drawable/bg_np_circle_soft_emerald">
+                            android:id="@+id/layoutAvatarPicker"
+                            android:layout_width="64dp"
+                            android:layout_height="64dp"
+                            android:clickable="true"
+                            android:contentDescription="@string/core_profile_avatar_change"
+                            android:focusable="true">
 
-                            <ImageView
-                                android:layout_width="26dp"
-                                android:layout_height="26dp"
-                                android:layout_gravity="center"
-                                android:importantForAccessibility="no"
+                            <com.google.android.material.imageview.ShapeableImageView
+                                android:id="@+id/ivProfileAvatar"
+                                android:layout_width="64dp"
+                                android:layout_height="64dp"
+                                android:background="@drawable/bg_np_circle_soft_emerald"
+                                android:padding="16dp"
+                                android:scaleType="centerCrop"
                                 android:src="@drawable/ic_np_user"
+                                app:shapeAppearanceOverlay="@style/ShapeAppearance.NovaPay.Circle"
+                                app:strokeColor="@color/np_accent_emerald"
+                                app:strokeWidth="1.5dp"
                                 app:tint="@color/np_accent_emerald" />
                         </FrameLayout>
 
@@ -97,6 +105,18 @@
                                 android:layout_marginTop="2dp"
                                 android:textAppearance="?attr/textAppearanceBodySmall"
                                 android:textColor="?attr/colorOnSurfaceVariant" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnChangeAvatar"
+                                style="@style/Widget.Material3.Button.TextButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:minHeight="32dp"
+                                android:paddingHorizontal="0dp"
+                                android:paddingVertical="2dp"
+                                android:text="@string/core_profile_avatar_change"
+                                android:textColor="@color/np_accent_emerald" />
                         </LinearLayout>
 
                         <TextView
@@ -267,21 +287,6 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="textPostalAddress" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilAvatarUrl"
-                        style="@style/Widget.NovaPay.TextInputLayout"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:hint="@string/core_profile_avatar_hint">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etAvatarUrl"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textUri" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <TextView

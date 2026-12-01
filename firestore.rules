@@ -42,7 +42,7 @@ service cloud.firestore {
         && request.resource.data.address.size() >= 1
         && request.resource.data.address.size() <= 500
         && request.resource.data.avatarUrl is string
-        && request.resource.data.avatarUrl.size() <= 2048
+        && request.resource.data.avatarUrl.size() <= 120000
         && request.resource.data.updatedAt is timestamp;
       allow create, delete: if false;
 

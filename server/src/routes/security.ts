@@ -144,6 +144,48 @@ export function createSecurityRouter(deps?: SecurityRouteDeps): Router {
     }
   });
 
+  router.post("/pin/verify", auth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+    try {
+      const uid = req.user?.uid;
+      if (!uid) {
+        sendApiError(res, 401, "PERMISSION_DENIED", "Không xác định được người dùng.");
+        return;
+      }
+      if (req.user?.role === "OFFICER") {
+        sendApiError(
+          res,
+          403,
+          "PERMISSION_DENIED",
+          "Tài khoản nhân viên ngân hàng không áp dụng mã PIN giao dịch khách hàng."
+        );
+        return;
+      }
+
+      const db = getDb();
+      const userSnap = await db.collection("users").doc(uid).get();
+      if (userSnap.exists && userSnap.data()?.status === "LOCKED") {
+        sendApiError(res, 403, "PERMISSION_DENIED", "Tài khoản người dùng hiện đang bị khóa.");
+        return;
+      }
+
+      const body = asPlainObject(req.body);
+      const pinRes = await pinSvc.verifyTransactionPin(db, uid, body.pin, now());
+      if (!pinRes.hasPin) {
+        throw new SecurityApiError(400, "PIN_NOT_SET", "Bạn chưa thiết lập mã PIN giao dịch 6 số.");
+      }
+
+      res.status(200).json({ ok: true });
+    } catch (err) {
+      if (err instanceof PinServiceError || err instanceof SecurityApiError) {
+        sendApiError(res, err.statusCode, err.errorCode, err.message);
+        return;
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      console.error("[NovaPay Security Verify PIN Error]:", message);
+      sendApiError(res, 500, "INTERNAL_ERROR", "Không thể xác thực mã PIN giao dịch.");
+    }
+  });
+
   router.patch(
     "/accounts/:accountId/controls",
     auth,

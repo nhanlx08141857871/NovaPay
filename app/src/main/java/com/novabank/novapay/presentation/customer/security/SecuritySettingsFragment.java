@@ -1,5 +1,6 @@
 package com.novabank.novapay.presentation.customer.security;
 
+import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.novabank.novapay.R;
+import com.novabank.novapay.core.common.Constants;
 import com.novabank.novapay.core.security.BiometricHelper;
 import com.novabank.novapay.core.security.BiometricQuickLoginStore;
 import com.novabank.novapay.core.ui.BaseFragment;
@@ -20,10 +22,12 @@ import com.novabank.novapay.core.ui.StateLayoutHelper;
 import com.novabank.novapay.core.util.CurrencyFormatter;
 import com.novabank.novapay.core.util.DateUtils;
 import com.novabank.novapay.databinding.DialogBiometricEnrollBinding;
+import com.novabank.novapay.databinding.DialogVerifyPinBinding;
 import com.novabank.novapay.databinding.FragmentSecuritySettingsBinding;
 import com.novabank.novapay.domain.model.account.Account;
 import com.novabank.novapay.domain.model.account.AccountStatus;
 import com.novabank.novapay.domain.model.security.SecurityStatus;
+import com.novabank.novapay.domain.model.user.EkycStatus;
 import com.novabank.novapay.domain.model.user.User;
 
 import java.time.Instant;
@@ -108,6 +112,12 @@ public class SecuritySettingsFragment extends BaseFragment<FragmentSecuritySetti
         });
 
         setupBiometricSwitch();
+        b.btnUpdateEkycPhoto.setOnClickListener(v -> handleEkycActionClick());
+        getParentFragmentManager().setFragmentResultListener(
+                Constants.REQ_EKYC_CAPTURE,
+                getViewLifecycleOwner(),
+                (requestKey, result) -> viewModel.load()
+        );
         viewModel.load();
     }
 
@@ -237,6 +247,12 @@ public class SecuritySettingsFragment extends BaseFragment<FragmentSecuritySetti
                 getBinding().etControlsPin.setText("");
             }
         });
+
+        viewModel.getPinVerifiedForEkycEvent().observe(getViewLifecycleOwner(), verifiedPin -> {
+            if (verifiedPin != null && !verifiedPin.isEmpty()) {
+                openEkycUpdateCamera(false, verifiedPin);
+            }
+        });
     }
 
     private void renderUi(@NonNull SecuritySettingsUiState data) {
@@ -268,6 +284,7 @@ public class SecuritySettingsFragment extends BaseFragment<FragmentSecuritySetti
         }
 
         refreshBiometricCardUi();
+        renderEkycSection(data.getUser(), !data.isBusy());
 
         List<Account> checkings = data.getCheckingAccounts();
         if (checkings.isEmpty()) {
@@ -318,6 +335,157 @@ public class SecuritySettingsFragment extends BaseFragment<FragmentSecuritySetti
         b.btnChangePassword.setEnabled(enabled);
         b.btnSavePin.setEnabled(enabled);
         b.btnSaveAccountControls.setEnabled(enabled);
+    }
+
+    private void renderEkycSection(@Nullable User user, boolean notBusy) {
+        FragmentSecuritySettingsBinding b = getBinding();
+        if (user == null) {
+            b.btnUpdateEkycPhoto.setEnabled(false);
+            return;
+        }
+        EkycStatus ekycStatus = user.getEkyc().getStatus();
+        boolean active = user.isActive();
+
+        if (ekycStatus == EkycStatus.VERIFIED) {
+            b.tvEkycStatusBadge.setText(R.string.core_profile_ekyc_verified);
+            b.tvEkycStatusBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.novapay_verified_badge));
+            b.tvEkycStatusBadge.setBackgroundResource(R.drawable.bg_np_badge_verified);
+            b.tvEkycUpdateDesc.setText(R.string.core_security_ekyc_desc_verified);
+            b.btnUpdateEkycPhoto.setText(R.string.core_security_ekyc_update_action);
+            b.btnUpdateEkycPhoto.setEnabled(notBusy && active);
+        } else if (ekycStatus == EkycStatus.PENDING) {
+            b.tvEkycStatusBadge.setText(R.string.core_profile_ekyc_pending);
+            b.tvEkycStatusBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.novapay_warning_pending));
+            b.tvEkycStatusBadge.setBackgroundResource(R.drawable.bg_np_badge_pending);
+            b.tvEkycUpdateDesc.setText(R.string.core_security_ekyc_desc_pending);
+            b.btnUpdateEkycPhoto.setText(R.string.core_security_ekyc_pending_disabled);
+            b.btnUpdateEkycPhoto.setEnabled(false);
+        } else if (ekycStatus == EkycStatus.REJECTED) {
+            b.tvEkycStatusBadge.setText(R.string.core_profile_ekyc_rejected);
+            b.tvEkycStatusBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.novapay_expense_negative));
+            b.tvEkycStatusBadge.setBackgroundResource(R.drawable.bg_np_badge_locked);
+            b.tvEkycUpdateDesc.setText(R.string.core_security_ekyc_desc_unverified);
+            b.btnUpdateEkycPhoto.setText(R.string.core_security_ekyc_start_action);
+            b.btnUpdateEkycPhoto.setEnabled(notBusy && active);
+        } else {
+            b.tvEkycStatusBadge.setText(R.string.core_profile_ekyc_unverified);
+            b.tvEkycStatusBadge.setTextColor(ContextCompat.getColor(requireContext(), R.color.novapay_warning_pending));
+            b.tvEkycStatusBadge.setBackgroundResource(R.drawable.bg_np_badge_pending);
+            b.tvEkycUpdateDesc.setText(R.string.core_security_ekyc_desc_unverified);
+            b.btnUpdateEkycPhoto.setText(R.string.core_security_ekyc_start_action);
+            b.btnUpdateEkycPhoto.setEnabled(notBusy && active);
+        }
+    }
+
+    private void handleEkycActionClick() {
+        User user = latestState != null ? latestState.getUser() : null;
+        if (user == null || !user.isActive()) {
+            showSnackbar(getString(R.string.core_profile_locked_readonly));
+            return;
+        }
+        EkycStatus status = user.getEkyc().getStatus();
+        if (status == EkycStatus.VERIFIED) {
+            startEkycUpdateAuthGate();
+        } else if (status != EkycStatus.PENDING) {
+            navigateDeepLink(Constants.DEEPLINK_EKYC);
+        }
+    }
+
+    private void startEkycUpdateAuthGate() {
+        if (latestState == null) {
+            return;
+        }
+        boolean canBiometric = biometricHelper.canAuthenticate(requireContext());
+        SecurityStatus pinStatus = latestState.getSecurityStatus();
+        boolean hasPin = pinStatus.hasTransactionPin();
+
+        if (!canBiometric && !hasPin) {
+            showSnackbar(getString(R.string.core_security_ekyc_auth_unavailable));
+            return;
+        }
+        if (canBiometric && hasPin) {
+            CharSequence[] options = {
+                    getString(R.string.core_security_ekyc_auth_biometric),
+                    getString(R.string.core_security_ekyc_auth_pin)
+            };
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle(R.string.core_security_ekyc_auth_title)
+                    .setItems(options, (dialog, which) -> {
+                        if (which == 0) {
+                            authenticateBiometricForEkycUpdate();
+                        } else {
+                            promptTransactionPinForEkycUpdate();
+                        }
+                    })
+                    .setNegativeButton(R.string.core_saving_settle_cancel, null)
+                    .show();
+            return;
+        }
+        if (canBiometric) {
+            authenticateBiometricForEkycUpdate();
+        } else {
+            promptTransactionPinForEkycUpdate();
+        }
+    }
+
+    private void authenticateBiometricForEkycUpdate() {
+        biometricHelper.authenticate(
+                this,
+                getString(R.string.core_security_ekyc_auth_title),
+                getString(R.string.core_security_ekyc_auth_subtitle),
+                new BiometricHelper.AuthCallback() {
+                    @Override
+                    public void onAuthSucceeded() {
+                        if (isAdded()) {
+                            openEkycUpdateCamera(true, null);
+                        }
+                    }
+
+                    @Override
+                    public void onAuthError(int errorCode, @NonNull String message) {
+                        if (isAdded() && !message.isEmpty()) {
+                            showSnackbar(message);
+                        }
+                    }
+                }
+        );
+    }
+
+    private void promptTransactionPinForEkycUpdate() {
+        if (latestState == null) {
+            return;
+        }
+        SecurityStatus pinStatus = latestState.getSecurityStatus();
+        if (pinStatus.isPinLockedNow(Instant.now())) {
+            showSnackbar(getString(
+                    R.string.core_security_pin_locked_notice,
+                    DateUtils.formatDateTime(pinStatus.getPinLockedUntil())
+            ));
+            return;
+        }
+        DialogVerifyPinBinding dialogBinding = DialogVerifyPinBinding.inflate(getLayoutInflater());
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.core_security_ekyc_auth_pin)
+                .setView(dialogBinding.getRoot())
+                .setNegativeButton(R.string.core_saving_settle_cancel, null)
+                .setPositiveButton(R.string.core_security_ekyc_auth_pin_confirm, (dialog, which) -> {
+                    String pin = dialogBinding.etVerifyPin.getText() != null
+                            ? dialogBinding.etVerifyPin.getText().toString()
+                            : "";
+                    viewModel.verifyTransactionPinForEkycUpdate(pin);
+                })
+                .show();
+    }
+
+    private void openEkycUpdateCamera(boolean biometricPassed, @Nullable String verifiedPin) {
+        Bundle args = new Bundle();
+        args.putString("mode", Constants.EKYC_MODE_UPDATE);
+        args.putString(Constants.BUNDLE_EKYC_MODE, Constants.EKYC_MODE_UPDATE);
+        args.putBoolean(Constants.BUNDLE_BIOMETRIC_PASSED, biometricPassed);
+        if (verifiedPin != null && !verifiedPin.isEmpty()) {
+            args.putString(Constants.BUNDLE_TRANSACTION_PIN, verifiedPin);
+        }
+        NavHostFragment.findNavController(this).navigate(R.id.ekycCaptureFragment, args);
     }
 
     private void refreshBiometricCardUi() {

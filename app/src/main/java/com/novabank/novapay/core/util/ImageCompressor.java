@@ -1,11 +1,15 @@
 package com.novabank.novapay.core.util;
 
+import android.content.ContentResolver;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.ImageDecoder;
 import android.graphics.ImageFormat;
 import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.YuvImage;
+import android.net.Uri;
+import android.os.Build;
 import android.util.Base64;
 
 import androidx.annotation.NonNull;
@@ -15,11 +19,15 @@ import androidx.camera.core.ImageProxy;
 import com.novabank.novapay.core.common.Constants;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 
 public final class ImageCompressor {
 
     private static final int INITIAL_MAX_EDGE_PX = 1024;
+    private static final int AVATAR_TARGET_SIZE_PX = 256;
+    private static final String DATA_IMAGE_JPEG_PREFIX = "data:image/jpeg;base64,";
     private static final int[] QUALITY_STEPS = {85, 75, 65, 55, 45, 35, 25};
 
     private ImageCompressor() {
@@ -131,6 +139,125 @@ public final class ImageCompressor {
     @NonNull
     public static String toBase64(@NonNull byte[] bytes) {
         return Base64.encodeToString(bytes, Base64.NO_WRAP);
+    }
+
+    @NonNull
+    public static String compressUriToAvatarDataUrl(@NonNull ContentResolver resolver, @NonNull Uri uri)
+            throws IOException {
+        Bitmap decoded = decodeUriBitmap(resolver, uri, 512);
+        if (decoded == null) {
+            throw new IOException("Không thể đọc ảnh từ thư viện.");
+        }
+        Bitmap square = null;
+        Bitmap sized = null;
+        try {
+            int size = Math.min(decoded.getWidth(), decoded.getHeight());
+            int x = Math.max(0, (decoded.getWidth() - size) / 2);
+            int y = Math.max(0, (decoded.getHeight() - size) / 2);
+            square = Bitmap.createBitmap(decoded, x, y, size, size);
+            sized = scaleDownIfNeeded(square, AVATAR_TARGET_SIZE_PX);
+            byte[] jpegBytes = compressToJpegBytes(sized, Constants.MAX_AVATAR_IMAGE_BYTES);
+            return DATA_IMAGE_JPEG_PREFIX + toBase64(jpegBytes);
+        } finally {
+            if (sized != null && sized != square && !sized.isRecycled()) {
+                sized.recycle();
+            }
+            if (square != null && square != decoded && !square.isRecycled()) {
+                square.recycle();
+            }
+            if (!decoded.isRecycled()) {
+                decoded.recycle();
+            }
+        }
+    }
+
+    @Nullable
+    public static Bitmap decodeBase64Bitmap(@Nullable String rawBase64, int maxDimensionPx) {
+        if (rawBase64 == null || rawBase64.trim().isEmpty()) {
+            return null;
+        }
+        String clean = rawBase64.trim();
+        int commaIdx = clean.indexOf(',');
+        if (commaIdx >= 0) {
+            if (!clean.startsWith("data:image/") || commaIdx + 1 >= clean.length()) {
+                return null;
+            }
+            clean = clean.substring(commaIdx + 1);
+        } else if (clean.startsWith("http://") || clean.startsWith("https://")) {
+            return null;
+        }
+        try {
+            byte[] bytes = Base64.decode(clean, Base64.DEFAULT);
+            if (bytes.length == 0) {
+                return null;
+            }
+            BitmapFactory.Options boundsOpts = new BitmapFactory.Options();
+            boundsOpts.inJustDecodeBounds = true;
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.length, boundsOpts);
+
+            int sampleSize = calculateInSampleSize(boundsOpts.outWidth, boundsOpts.outHeight, maxDimensionPx);
+            BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+            decodeOpts.inSampleSize = sampleSize;
+            return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, decodeOpts);
+        } catch (IllegalArgumentException | OutOfMemoryError ex) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private static Bitmap decodeUriBitmap(
+            @NonNull ContentResolver resolver,
+            @NonNull Uri uri,
+            int maxDimensionPx
+    ) throws IOException {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            ImageDecoder.Source source = ImageDecoder.createSource(resolver, uri);
+            return ImageDecoder.decodeBitmap(source, (decoder, info, src) -> {
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+                int w = info.getSize().getWidth();
+                int h = info.getSize().getHeight();
+                int largest = Math.max(w, h);
+                if (maxDimensionPx > 0 && largest > maxDimensionPx && largest > 0) {
+                    float scale = (float) maxDimensionPx / (float) largest;
+                    decoder.setTargetSize(
+                            Math.max(1, Math.round(w * scale)),
+                            Math.max(1, Math.round(h * scale))
+                    );
+                }
+            });
+        }
+
+        BitmapFactory.Options boundsOpts = new BitmapFactory.Options();
+        boundsOpts.inJustDecodeBounds = true;
+        try (InputStream is = resolver.openInputStream(uri)) {
+            if (is == null) {
+                return null;
+            }
+            BitmapFactory.decodeStream(is, null, boundsOpts);
+        }
+
+        BitmapFactory.Options decodeOpts = new BitmapFactory.Options();
+        decodeOpts.inSampleSize = calculateInSampleSize(
+                boundsOpts.outWidth,
+                boundsOpts.outHeight,
+                maxDimensionPx
+        );
+        try (InputStream is = resolver.openInputStream(uri)) {
+            if (is == null) {
+                return null;
+            }
+            return BitmapFactory.decodeStream(is, null, decodeOpts);
+        }
+    }
+
+    private static int calculateInSampleSize(int width, int height, int maxDimensionPx) {
+        int sampleSize = 1;
+        if (maxDimensionPx > 0 && (width > maxDimensionPx || height > maxDimensionPx)) {
+            while ((width / sampleSize) > maxDimensionPx || (height / sampleSize) > maxDimensionPx) {
+                sampleSize *= 2;
+            }
+        }
+        return sampleSize;
     }
 
     @NonNull

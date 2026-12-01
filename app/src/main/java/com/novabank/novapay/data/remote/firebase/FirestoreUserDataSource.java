@@ -102,7 +102,21 @@ public class FirestoreUserDataSource {
         updates.put("address", address);
         updates.put("avatarUrl", avatarUrl);
         updates.put("updatedAt", FieldValue.serverTimestamp());
+        return updateUserFields(uid, updates, "Không thể cập nhật hồ sơ.");
+    }
 
+    public Single<AppResult<Void>> updateAvatarOnly(String uid, String avatarUrl) {
+        Map<String, Object> updates = new HashMap<>();
+        updates.put("avatarUrl", avatarUrl);
+        updates.put("updatedAt", FieldValue.serverTimestamp());
+        return updateUserFields(uid, updates, "Không thể cập nhật ảnh đại diện.");
+    }
+
+    private Single<AppResult<Void>> updateUserFields(
+            String uid,
+            Map<String, Object> updates,
+            String fallbackError
+    ) {
         return Single.create(emitter ->
                 firestore.collection("users")
                         .document(uid)
@@ -116,7 +130,7 @@ public class FirestoreUserDataSource {
                             if (!emitter.isDisposed()) {
                                 emitter.onSuccess(AppResult.error(
                                         "UPDATE_FAILED",
-                                        ex.getMessage() != null ? ex.getMessage() : "Không thể cập nhật hồ sơ."
+                                        ex.getMessage() != null ? ex.getMessage() : fallbackError
                                 ));
                             }
                         })

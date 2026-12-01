@@ -5,6 +5,8 @@ import com.novabank.novapay.data.dto.SetTransactionPinRequestDto;
 import com.novabank.novapay.data.dto.SetTransactionPinResponseDto;
 import com.novabank.novapay.data.dto.UpdateAccountControlsRequestDto;
 import com.novabank.novapay.data.dto.UpdateAccountControlsResponseDto;
+import com.novabank.novapay.data.dto.VerifyTransactionPinRequestDto;
+import com.novabank.novapay.data.dto.VerifyTransactionPinResponseDto;
 
 import io.reactivex.rxjava3.core.Single;
 import retrofit2.http.Body;
@@ -20,6 +22,9 @@ public interface SecurityApi {
 
     @POST("security/pin/set")
     Single<SetTransactionPinResponseDto> setTransactionPin(@Body SetTransactionPinRequestDto body);
+
+    @POST("security/pin/verify")
+    Single<VerifyTransactionPinResponseDto> verifyTransactionPin(@Body VerifyTransactionPinRequestDto body);
 
     @PATCH("security/accounts/{accountId}/controls")
     Single<UpdateAccountControlsResponseDto> updateAccountControls(

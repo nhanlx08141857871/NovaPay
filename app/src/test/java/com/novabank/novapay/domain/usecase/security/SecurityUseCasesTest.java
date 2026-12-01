@@ -36,6 +36,11 @@ public class SecurityUseCasesTest {
         }
 
         @Override
+        public Single<AppResult<Boolean>> verifyTransactionPin(String pin) {
+            return Single.just(AppResult.success("246810".equals(pin)));
+        }
+
+        @Override
         public Single<AppResult<AccountControlResult>> updateCheckingControls(
                 String accountId,
                 AccountStatus statusOrNull,
@@ -198,5 +203,22 @@ public class SecurityUseCasesTest {
         assertFalse(BiometricQuickLoginStore.matchesEnrolledEmail("user.a@example.com", null));
         assertFalse(BiometricQuickLoginStore.matchesEnrolledEmail(null, "user.b@example.com"));
         assertFalse(BiometricQuickLoginStore.matchesEnrolledEmail("", ""));
+    }
+
+    @Test
+    public void verifyTransactionPinUseCase_validatesSixDigitsAndDelegates() {
+        VerifyTransactionPinUseCase useCase = new VerifyTransactionPinUseCase(fakeSecurityRepo);
+
+        AppResult<Boolean> shortPin = useCase.execute("123").blockingGet();
+        assertTrue(shortPin.isError());
+        assertEquals("INVALID_ARGUMENT", shortPin.getErrorCode());
+
+        AppResult<Boolean> wrongPin = useCase.execute("999999").blockingGet();
+        assertTrue(wrongPin.isSuccess());
+        assertFalse(wrongPin.getData());
+
+        AppResult<Boolean> rightPin = useCase.execute(" 246810 ").blockingGet();
+        assertTrue(rightPin.isSuccess());
+        assertTrue(rightPin.getData());
     }
 }

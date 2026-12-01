@@ -3,6 +3,8 @@ package com.novabank.novapay.data.repository;
 import com.novabank.novapay.core.common.AppResult;
 import com.novabank.novapay.core.common.Constants;
 import com.novabank.novapay.data.dto.EkycSubmitRequestDto;
+import com.novabank.novapay.data.dto.EkycSubmitResponseDto;
+import com.novabank.novapay.data.dto.EkycUpdatePhotoRequestDto;
 import com.novabank.novapay.data.dto.FaceCheckRequestDto;
 import com.novabank.novapay.data.mapper.HttpErrorMapper;
 import com.novabank.novapay.data.remote.server.EkycApi;
@@ -31,18 +33,40 @@ public class EkycRepositoryImpl implements EkycRepository {
 
     @Override
     public Single<AppResult<String>> submitEkyc(String imageBase64, String targetUid) {
-        return ekycApi.submitEkyc(new EkycSubmitRequestDto(imageBase64, targetUid))
-                .subscribeOn(Schedulers.io())
+        return mapEkycStatusCall(
+                ekycApi.submitEkyc(new EkycSubmitRequestDto(imageBase64, targetUid)),
+                "Không thể gửi ảnh định danh eKYC. Vui lòng thử lại."
+        );
+    }
+
+    @Override
+    public Single<AppResult<String>> updateEkycPhoto(
+            String imageBase64,
+            boolean biometricPassed,
+            String transactionPin
+    ) {
+        return mapEkycStatusCall(
+                ekycApi.updateEkycPhoto(new EkycUpdatePhotoRequestDto(
+                        imageBase64,
+                        biometricPassed,
+                        transactionPin
+                )),
+                "Không thể cập nhật ảnh khuôn mặt eKYC. Vui lòng thử lại."
+        );
+    }
+
+    private Single<AppResult<String>> mapEkycStatusCall(
+            Single<EkycSubmitResponseDto> call,
+            String fallbackError
+    ) {
+        return call.subscribeOn(Schedulers.io())
                 .map(response -> {
                     String status = response.getStatus() != null
                             ? response.getStatus()
                             : Constants.EKYC_STATUS_PENDING;
                     return AppResult.success(status);
                 })
-                .onErrorReturn(throwable -> HttpErrorMapper.toAppResultError(
-                        throwable,
-                        "Không thể gửi ảnh định danh eKYC. Vui lòng thử lại."
-                ));
+                .onErrorReturn(throwable -> HttpErrorMapper.toAppResultError(throwable, fallbackError));
     }
 
     @Override

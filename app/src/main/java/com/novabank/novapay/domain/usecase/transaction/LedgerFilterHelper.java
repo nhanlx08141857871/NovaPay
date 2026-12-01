@@ -1,5 +1,6 @@
 package com.novabank.novapay.domain.usecase.transaction;
 
+import com.novabank.novapay.domain.model.transaction.LedgerDirection;
 import com.novabank.novapay.domain.model.transaction.LedgerEntry;
 
 import java.util.ArrayList;
@@ -37,11 +38,22 @@ public final class LedgerFilterHelper {
     }
 
     public static List<LedgerEntry> filterByKeyword(List<LedgerEntry> source, String rawKeyword) {
+        return filter(source, null, rawKeyword);
+    }
+
+    /**
+     * Lọc danh sách biến động số dư theo chiều dòng tiền và từ khóa tìm kiếm.
+     */
+    public static List<LedgerEntry> filter(
+            List<LedgerEntry> source,
+            LedgerDirection directionOrNull,
+            String rawKeyword
+    ) {
         if (source == null || source.isEmpty()) {
             return Collections.emptyList();
         }
         String keyword = rawKeyword != null ? rawKeyword.trim().toLowerCase(Locale.ROOT) : "";
-        if (keyword.isEmpty()) {
+        if (directionOrNull == null && keyword.isEmpty()) {
             return new ArrayList<>(source);
         }
         String digitsKeyword = keyword.replaceAll("[^0-9]", "");
@@ -50,16 +62,31 @@ public final class LedgerFilterHelper {
             if (entry == null) {
                 continue;
             }
-            String desc = entry.getDescription() != null ? entry.getDescription().toLowerCase(Locale.ROOT) : "";
-            String txId = entry.getTxId() != null ? entry.getTxId().toLowerCase(Locale.ROOT) : "";
-            String amountStr = String.valueOf(entry.getAmount());
-            boolean matchesText = desc.contains(keyword) || txId.contains(keyword);
-            boolean matchesAmount = !digitsKeyword.isEmpty() && amountStr.contains(digitsKeyword);
-            if (matchesText || matchesAmount) {
+            if (directionOrNull != null && entry.getDirection() != directionOrNull) {
+                continue;
+            }
+            if (keyword.isEmpty() || matchesKeyword(entry, keyword, digitsKeyword)) {
                 filtered.add(entry);
             }
         }
         return filtered;
+    }
+
+    private static boolean matchesKeyword(
+            LedgerEntry entry,
+            String keyword,
+            String digitsKeyword
+    ) {
+        String desc = entry.getDescription() != null
+                ? entry.getDescription().toLowerCase(Locale.ROOT)
+                : "";
+        String txId = entry.getTxId() != null
+                ? entry.getTxId().toLowerCase(Locale.ROOT)
+                : "";
+        String amountStr = String.valueOf(entry.getAmount());
+        boolean matchesText = desc.contains(keyword) || txId.contains(keyword);
+        boolean matchesAmount = !digitsKeyword.isEmpty() && amountStr.contains(digitsKeyword);
+        return matchesText || matchesAmount;
     }
 
     public static Summary computeSummary(List<LedgerEntry> entries) {

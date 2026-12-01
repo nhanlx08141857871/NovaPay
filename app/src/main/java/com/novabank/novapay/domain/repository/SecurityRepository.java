@@ -13,6 +13,8 @@ public interface SecurityRepository {
 
     Single<AppResult<SecurityStatus>> setTransactionPin(String currentPinOrNull, String newPin);
 
+    Single<AppResult<Boolean>> verifyTransactionPin(String pin);
+
     Single<AppResult<AccountControlResult>> updateCheckingControls(
             String accountId,
             AccountStatus statusOrNull,

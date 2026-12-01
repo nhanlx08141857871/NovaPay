@@ -11,12 +11,14 @@ import com.novabank.novapay.core.common.UiState;
 import com.novabank.novapay.domain.model.user.User;
 import com.novabank.novapay.domain.usecase.auth.SignOutUseCase;
 import com.novabank.novapay.domain.usecase.user.ObserveMyProfileUseCase;
+import com.novabank.novapay.domain.usecase.user.UpdateMyAvatarUseCase;
 import com.novabank.novapay.domain.usecase.user.UpdateMyProfileUseCase;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 @HiltViewModel
@@ -24,6 +26,7 @@ public class ProfileViewModel extends ViewModel {
 
     private final ObserveMyProfileUseCase observeMyProfileUseCase;
     private final UpdateMyProfileUseCase updateMyProfileUseCase;
+    private final UpdateMyAvatarUseCase updateMyAvatarUseCase;
     private final SignOutUseCase signOutUseCase;
     private final CompositeDisposable disposables = new CompositeDisposable();
 
@@ -38,10 +41,12 @@ public class ProfileViewModel extends ViewModel {
     public ProfileViewModel(
             ObserveMyProfileUseCase observeMyProfileUseCase,
             UpdateMyProfileUseCase updateMyProfileUseCase,
+            UpdateMyAvatarUseCase updateMyAvatarUseCase,
             SignOutUseCase signOutUseCase
     ) {
         this.observeMyProfileUseCase = observeMyProfileUseCase;
         this.updateMyProfileUseCase = updateMyProfileUseCase;
+        this.updateMyAvatarUseCase = updateMyAvatarUseCase;
         this.signOutUseCase = signOutUseCase;
     }
 
@@ -56,19 +61,33 @@ public class ProfileViewModel extends ViewModel {
         );
     }
 
-    public void saveProfile(String phone, String address, String avatarUrl) {
+    public void saveProfile(String phone, String address) {
+        String existingAvatar = currentUser != null ? currentUser.getAvatarUrl() : "";
+        runSaveOperation(
+                updateMyProfileUseCase.execute(phone, address, existingAvatar),
+                R.string.core_profile_save_success
+        );
+    }
+
+    public void updateAvatar(String avatarDataUrl) {
+        runSaveOperation(
+                updateMyAvatarUseCase.execute(avatarDataUrl),
+                R.string.core_profile_avatar_save_success
+        );
+    }
+
+    private void runSaveOperation(Single<AppResult<Void>> call, int successMessageRes) {
         if (currentUser == null || !currentUser.isActive()) {
             messageResEvent.setValue(R.string.core_profile_locked_readonly);
             return;
         }
         uiState.setValue(UiState.success(new ProfileUiState(currentUser, true)));
         disposables.add(
-                updateMyProfileUseCase.execute(phone, address, avatarUrl)
-                        .observeOn(AndroidSchedulers.mainThread())
+                call.observeOn(AndroidSchedulers.mainThread())
                         .subscribe(result -> {
                             uiState.setValue(UiState.success(new ProfileUiState(currentUser, false)));
                             if (result.isSuccess()) {
-                                messageResEvent.setValue(R.string.core_profile_save_success);
+                                messageResEvent.setValue(successMessageRes);
                             } else {
                                 messageTextEvent.setValue(result.getMessage());
                             }

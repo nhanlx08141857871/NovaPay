@@ -108,6 +108,11 @@
             android:defaultValue="@null"
             app:argType="string"
             app:nullable="true" />
+        <argument
+            android:name="mode"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
         <deepLink app:uri="novapay://ekyc" />
         <deepLink app:uri="novapay://ekyc?targetUid={targetUid}" />
     </fragment>

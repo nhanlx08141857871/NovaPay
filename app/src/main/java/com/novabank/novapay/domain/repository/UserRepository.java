@@ -15,4 +15,6 @@ public interface UserRepository {
     Single<AppResult<User>> getUserById(String uid);
 
     Single<AppResult<Void>> updateMyProfile(String phone, String address, String avatarUrl);
+
+    Single<AppResult<Void>> updateMyAvatar(String avatarUrl);
 }

@@ -49,6 +49,9 @@ public class EkycCaptureFragment extends BaseFragment<FragmentEkycCaptureBinding
     private EkycCaptureViewModel viewModel;
     private StateLayoutHelper stateLayoutHelper;
     private String targetUid;
+    private boolean isUpdateMode = false;
+    private boolean biometricPassed = false;
+    private String transactionPin;
 
     private ExecutorService cameraExecutor;
     private FaceDetector faceDetector;
@@ -98,8 +101,27 @@ public class EkycCaptureFragment extends BaseFragment<FragmentEkycCaptureBinding
             if (targetUid == null) {
                 targetUid = args.getString(Constants.BUNDLE_TARGET_UID);
             }
+            String mode = args.getString("mode");
+            if (mode == null) {
+                mode = args.getString(Constants.BUNDLE_EKYC_MODE);
+            }
+            isUpdateMode = Constants.EKYC_MODE_UPDATE.equalsIgnoreCase(mode);
+            biometricPassed = args.getBoolean(Constants.BUNDLE_BIOMETRIC_PASSED, false);
+            transactionPin = args.getString(Constants.BUNDLE_TRANSACTION_PIN);
         }
-        if (targetUid != null && !targetUid.trim().isEmpty()) {
+        if (isUpdateMode && !biometricPassed && (transactionPin == null || transactionPin.trim().isEmpty())) {
+            showSnackbar(getString(R.string.core_security_ekyc_auth_required));
+            NavHostFragment.findNavController(this).popBackStack();
+            return;
+        }
+        if (isUpdateMode) {
+            targetUid = null;
+            b.tvScreenTitle.setText(R.string.core_ekyc_update_title);
+            b.tvSubtitle.setText(R.string.core_ekyc_update_subtitle);
+            b.btnCaptureEkyc.setText(R.string.core_ekyc_update_action);
+            b.stateLoading.tvLoadingMessage.setText(R.string.core_ekyc_update_verifying);
+            lensFacing = CameraSelector.LENS_FACING_FRONT;
+        } else if (targetUid != null && !targetUid.trim().isEmpty()) {
             b.tvSubtitle.setText(R.string.core_ekyc_counter_subtitle);
             lensFacing = CameraSelector.LENS_FACING_BACK;
         } else {
@@ -162,7 +184,9 @@ public class EkycCaptureFragment extends BaseFragment<FragmentEkycCaptureBinding
 
         viewModel.getSubmitSuccessEvent().observe(getViewLifecycleOwner(), status -> {
             isCapturing = false;
-            showSnackbar(getString(R.string.core_ekyc_submit_success));
+            showSnackbar(getString(isUpdateMode
+                    ? R.string.core_ekyc_update_success
+                    : R.string.core_ekyc_submit_success));
             Bundle result = new Bundle();
             if (targetUid != null && !targetUid.trim().isEmpty()) {
                 result.putString(Constants.BUNDLE_TARGET_UID, targetUid.trim());
@@ -273,8 +297,13 @@ public class EkycCaptureFragment extends BaseFragment<FragmentEkycCaptureBinding
                 } finally {
                     image.close();
                 }
-                requireActivity().runOnUiThread(() ->
-                        viewModel.submitCapturedBase64(base64, targetUid));
+                requireActivity().runOnUiThread(() -> {
+                    if (isUpdateMode) {
+                        viewModel.submitPhotoUpdateBase64(base64, biometricPassed, transactionPin);
+                    } else {
+                        viewModel.submitCapturedBase64(base64, targetUid);
+                    }
+                });
             }
 
             @Override
