@@ -6,7 +6,7 @@ public final class Constants {
     }
 
     public static final String DEFAULT_BACKEND_BASE_URL = "http://10.0.2.2:3000/";
-    public static final String OPEN_ROUTE_BASE_URL = "https://api.openrouteservice.org/";
+    public static final String OPEN_ROUTE_BASE_URL = "https://api.heigit.org/openrouteservice/";
     public static final long NETWORK_TIMEOUT_SECONDS = 30L;
 
     public static final String ZONE_HO_CHI_MINH = "Asia/Ho_Chi_Minh";

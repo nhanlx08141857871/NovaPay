@@ -140,7 +140,11 @@
     <string name="map_type_branch">Chi nhánh</string>
     <string name="map_type_atm">Máy ATM</string>
     <string name="map_nearest_badge">Gần nhất</string>
-    <string name="map_straight_line_badge">Đường chim bay</string>
+    <string name="map_walking_route_loading">Đang tìm đường đi bộ…</string>
+    <string name="map_walking_route_unavailable">Chưa lấy được đường đi bộ</string>
+    <string name="map_walking_route_from_default">%1$s • Từ vị trí mặc định</string>
+    <string name="map_google_maps_action">Chỉ đường bằng Google Maps</string>
+    <string name="map_google_maps_unavailable">Không tìm thấy Google Maps hoặc trình duyệt.</string>
     <string name="map_distance_meters_format">%1$d m • ~%2$d phút đi bộ</string>
     <string name="map_distance_km_format">%1$.2f km • ~%2$d phút đi bộ</string>
     <string name="map_open_hours_format">Giờ mở cửa: %1$s</string>

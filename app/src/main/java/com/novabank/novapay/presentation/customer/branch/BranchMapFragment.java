@@ -1,12 +1,14 @@
 package com.novabank.novapay.presentation.customer.branch;
 
 import android.Manifest;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.DashPathEffect;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -94,10 +96,6 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
     @Override
     protected void setupViews() {
         viewModel = new ViewModelProvider(this).get(BranchMapViewModel.class);
-        String orsKey = !BuildConfig.ORS_API_KEY.isEmpty()
-                ? BuildConfig.ORS_API_KEY
-                : getString(R.string.openroute_api_key);
-        viewModel.setOpenRouteApiKey(orsKey);
 
         Context appCtx = requireContext().getApplicationContext();
         IConfigurationProvider osmConfig = Configuration.getInstance();
@@ -153,6 +151,10 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
 
         b.btnRecenterMap.setOnClickListener(v -> requestOrFetchLocation());
 
+        String orsKey = !BuildConfig.ORS_API_KEY.isEmpty()
+                ? BuildConfig.ORS_API_KEY
+                : getString(R.string.openroute_api_key);
+        viewModel.initialize(orsKey);
         requestOrFetchLocation();
     }
 
@@ -345,7 +347,7 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
         mapView.getOverlays().clear();
 
         List<GeoLocation> routePoints = state.getRoutePoints();
-        if (routePoints.size() >= 2) {
+        if (!state.isStraightLineFallback() && routePoints.size() >= 2) {
             Polyline routeLine = new Polyline(mapView);
             List<GeoPoint> geoPoints = new ArrayList<>(routePoints.size());
             for (GeoLocation pt : routePoints) {
@@ -356,9 +358,6 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
                     ContextCompat.getColor(requireContext(), R.color.md_theme_light_primary)
             );
             routeLine.getOutlinePaint().setStrokeWidth(10f);
-            if (state.isStraightLineFallback()) {
-                routeLine.getOutlinePaint().setPathEffect(new DashPathEffect(new float[]{24f, 14f}, 0f));
-            }
             mapView.getOverlays().add(routeLine);
         }
 
@@ -407,18 +406,47 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
             b.tvNearestBadge.setVisibility(isNearest ? View.VISIBLE : View.GONE);
             b.tvBranchAddress.setText(selected.getAddress());
             b.tvBranchOpenHours.setText(getString(R.string.map_open_hours_format, selected.getOpenHours()));
-
-            int etaMinutes = Math.max(1, (int) Math.ceil(state.getEstimatedDurationSeconds() / 60.0));
-            double distanceMeters = state.getDistanceMeters();
-            String distanceSummary = distanceMeters < 1000.0
-                    ? getString(R.string.map_distance_meters_format, Math.round(distanceMeters), etaMinutes)
-                    : getString(R.string.map_distance_km_format, distanceMeters / 1000.0, etaMinutes);
-            if (state.isStraightLineFallback()) {
-                distanceSummary = distanceSummary + " (" + getString(R.string.map_straight_line_badge) + ")";
-            }
-            b.tvBranchDistanceAndDuration.setText(distanceSummary);
+            b.tvBranchDistanceAndDuration.setText(formatWalkingRoute(state));
+            b.btnGoogleMaps.setOnClickListener(v -> openGoogleMaps(selected.getLocation()));
         } else {
             b.cardBranchDetails.setVisibility(View.GONE);
+        }
+    }
+
+    private String formatWalkingRoute(BranchMapUiState state) {
+        if (state.isStraightLineFallback()) {
+            return getString(Boolean.TRUE.equals(viewModel.getRouteLoading().getValue())
+                    ? R.string.map_walking_route_loading
+                    : R.string.map_walking_route_unavailable);
+        }
+        int etaMinutes = Math.max(1, (int) Math.ceil(state.getEstimatedDurationSeconds() / 60.0));
+        double distance = state.getDistanceMeters();
+        String summary = distance < 1000.0
+                ? getString(R.string.map_distance_meters_format, Math.round(distance), etaMinutes)
+                : getString(R.string.map_distance_km_format, distance / 1000.0, etaMinutes);
+        return state.isUsingTdtuFallback()
+                ? getString(R.string.map_walking_route_from_default, summary)
+                : summary;
+    }
+
+    private void openGoogleMaps(GeoLocation destination) {
+        Uri directions = new Uri.Builder()
+                .scheme("https")
+                .authority("www.google.com")
+                .path("/maps/dir/")
+                .appendQueryParameter("api", "1")
+                .appendQueryParameter("destination", destination.getLat() + "," + destination.getLng())
+                .appendQueryParameter("travelmode", "walking")
+                .build();
+        Intent intent = new Intent(Intent.ACTION_VIEW, directions);
+        try {
+            startActivity(intent.setPackage("com.google.android.apps.maps"));
+        } catch (ActivityNotFoundException ex) {
+            try {
+                startActivity(intent.setPackage(null));
+            } catch (ActivityNotFoundException noBrowser) {
+                showSnackbar(getString(R.string.map_google_maps_unavailable));
+            }
         }
     }
 

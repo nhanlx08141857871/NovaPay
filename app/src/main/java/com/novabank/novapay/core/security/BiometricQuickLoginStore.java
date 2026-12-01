@@ -15,6 +15,7 @@ import com.google.gson.JsonSyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
+import java.util.Locale;
 
 import javax.crypto.Cipher;
 import javax.crypto.KeyGenerator;
@@ -26,7 +27,7 @@ import javax.inject.Singleton;
 import dagger.hilt.android.qualifiers.ApplicationContext;
 
 /**
- * Kho lưu trữ an toàn thông tin đăng nhập nhanh sinh trắc học được mã hóa AES/GCM/NoPadding
+ * Kho lưu trữ thông tin đăng nhập nhanh được mã hóa AES/GCM/NoPadding
  * bằng khóa bí mật lưu trong Android Keystore.
  */
 @Singleton
@@ -90,6 +91,14 @@ public class BiometricQuickLoginStore {
     }
 
     public boolean saveCredentials(@NonNull String email, @NonNull String password) {
+        return saveCredentials(email, password, "");
+    }
+
+    public boolean saveDemoCredentials(@NonNull String email, @NonNull String password) {
+        return saveCredentials(email, password, demoPrefix(email));
+    }
+
+    private boolean saveCredentials(String email, String password, String prefix) {
         String normalizedEmail = email.trim();
         if (normalizedEmail.isEmpty() || password.isEmpty()) {
             return false;
@@ -103,10 +112,10 @@ public class BiometricQuickLoginStore {
             byte[] encrypted = cipher.doFinal(json.getBytes(StandardCharsets.UTF_8));
 
             prefs.edit()
-                    .putBoolean(KEY_ENABLED, true)
-                    .putString(KEY_EMAIL_HINT, normalizedEmail)
-                    .putString(KEY_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
-                    .putString(KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
+                    .putBoolean(prefix + KEY_ENABLED, true)
+                    .putString(prefix + KEY_EMAIL_HINT, normalizedEmail)
+                    .putString(prefix + KEY_CIPHERTEXT, Base64.encodeToString(encrypted, Base64.NO_WRAP))
+                    .putString(prefix + KEY_IV, Base64.encodeToString(iv, Base64.NO_WRAP))
                     .apply();
             return true;
         } catch (Exception ex) {
@@ -116,11 +125,19 @@ public class BiometricQuickLoginStore {
 
     @Nullable
     public Credentials readCredentials() {
-        if (!isEnabled()) {
-            return null;
-        }
-        String cipherTextB64 = prefs.getString(KEY_CIPHERTEXT, null);
-        String ivB64 = prefs.getString(KEY_IV, null);
+        return isEnabled() ? readCredentials("") : null;
+    }
+
+    @Nullable
+    public Credentials readDemoCredentials(@NonNull String email) {
+        Credentials creds = readCredentials(demoPrefix(email));
+        return creds != null && matchesEnrolledEmail(creds.email, email) ? creds : null;
+    }
+
+    @Nullable
+    private Credentials readCredentials(String prefix) {
+        String cipherTextB64 = prefs.getString(prefix + KEY_CIPHERTEXT, null);
+        String ivB64 = prefs.getString(prefix + KEY_IV, null);
         if (cipherTextB64 == null || ivB64 == null) {
             return null;
         }
@@ -139,18 +156,30 @@ public class BiometricQuickLoginStore {
             }
             return creds;
         } catch (GeneralSecurityException | IllegalArgumentException | JsonSyntaxException ex) {
-            clear();
+            clear(prefix);
             return null;
         }
     }
 
     public void clear() {
+        clear("");
+    }
+
+    public void clearDemoCredentials(@NonNull String email) {
+        clear(demoPrefix(email));
+    }
+
+    private void clear(String prefix) {
         prefs.edit()
-                .remove(KEY_ENABLED)
-                .remove(KEY_EMAIL_HINT)
-                .remove(KEY_CIPHERTEXT)
-                .remove(KEY_IV)
+                .remove(prefix + KEY_ENABLED)
+                .remove(prefix + KEY_EMAIL_HINT)
+                .remove(prefix + KEY_CIPHERTEXT)
+                .remove(prefix + KEY_IV)
                 .apply();
+    }
+
+    private static String demoPrefix(String email) {
+        return "demo/" + email.trim().toLowerCase(Locale.ROOT) + "/";
     }
 
     @NonNull

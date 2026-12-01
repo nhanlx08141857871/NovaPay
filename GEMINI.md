@@ -22,7 +22,7 @@ Tài liệu này là **quy chuẩn kỹ thuật tối cao (Single Source of Trut
   - **Dagger Hilt** (`@HiltAndroidApp`, `@AndroidEntryPoint`, `@HiltViewModel`, `@Module`, `@InstallIn`), dùng `annotationProcessor` cho Java.
   - **Bắt buộc tách 2 Qualifier cho Retrofit** trong `com.novabank.novapay.core.di`:
     - `@BackendRetrofit`: Có `AuthInterceptor` tự động gắn Firebase Bearer Token, timeout 30s, gọi tới Node.js Server.
-    - `@OpenRouteRetrofit`: Không gắn Token ngân hàng, gọi tới `https://api.openrouteservice.org/`.
+    - `@OpenRouteRetrofit`: Không gắn Token ngân hàng, gọi tới `https://api.heigit.org/openrouteservice/`.
 - **Điều hướng (Navigation):** Kiến trúc Single-Activity (`MainActivity`) kết hợp **Jetpack Navigation Component** (`navigation-fragment` & `navigation-ui` bản Java).
 - **Xử lý bất đồng bộ & Luồng dữ liệu:**
   - Tầng `presentation`: Dùng `LiveData<UiState<T>>` và `SingleLiveEvent<T>` (cho điều hướng một lần, Toast/Snackbar, Dialog).

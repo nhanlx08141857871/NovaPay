@@ -50,6 +50,16 @@ val localProps = Properties().apply {
 }
 val serverEnvMap = readSimpleKeyValueFile(rootProject.file("server/.env"))
 
+val demoAccountEmails = listOf(
+    "SEED_OFFICER_EMAIL",
+    "SEED_MEMBER_1_EMAIL",
+    "SEED_MEMBER_2_EMAIL",
+    "SEED_MEMBER_3_EMAIL"
+).map { key ->
+    stripWrappingQuotes(localProps.getProperty(key))
+        .ifEmpty { stripWrappingQuotes(serverEnvMap[key]) }
+}
+
 // Chỉ đọc các khóa cho phép phía Client theo GEMINI.md §1 (ORS_API_KEY, STRIPE_PUBLISHABLE_KEY pk_test_..., SERVER_BASE_URL / BACKEND_BASE_URL).
 // Tuyệt đối KHÔNG nhúng GEMINI_API_KEY, BREVO_API_KEY, STRIPE_SECRET_KEY hay FIREBASE_PRIVATE_KEY vào APK / BuildConfig.
 val orsApiKey: String = stripWrappingQuotes(localProps.getProperty("ORS_API_KEY"))
@@ -84,9 +94,14 @@ android {
         buildConfigField("String", "ORS_API_KEY", "\"${escapeBuildConfigString(orsApiKey)}\"")
         buildConfigField("String", "STRIPE_PUBLISHABLE_KEY", "\"${escapeBuildConfigString(stripePublishableKey)}\"")
         buildConfigField("String", "BACKEND_BASE_URL", "\"${escapeBuildConfigString(backendBaseUrl)}\"")
+        buildConfigField("String[]", "DEMO_ACCOUNT_EMAILS", "new String[0]")
     }
 
     buildTypes {
+        debug {
+            val emails = demoAccountEmails.joinToString(", ") { "\"${escapeBuildConfigString(it)}\"" }
+            buildConfigField("String[]", "DEMO_ACCOUNT_EMAILS", "new String[] { $emails }")
+        }
         release {
             optimization {
                 enable = true

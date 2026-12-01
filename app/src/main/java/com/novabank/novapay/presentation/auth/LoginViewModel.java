@@ -8,6 +8,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 
+import com.novabank.novapay.BuildConfig;
 import com.novabank.novapay.R;
 import com.novabank.novapay.core.common.AppResult;
 import com.novabank.novapay.core.common.Constants;
@@ -21,6 +22,8 @@ import com.novabank.novapay.domain.repository.AuthRepository;
 import com.novabank.novapay.domain.repository.UserRepository;
 import com.novabank.novapay.domain.usecase.auth.SignInUseCase;
 import com.novabank.novapay.domain.usecase.security.SendPasswordResetEmailUseCase;
+
+import java.util.Arrays;
 
 import javax.inject.Inject;
 
@@ -102,6 +105,16 @@ public class LoginViewModel extends ViewModel {
     }
 
     public void onLoginClicked(@NonNull String rawEmail, @NonNull String password) {
+        signIn(rawEmail, password, false);
+    }
+
+    public void onDemoLoginClicked(@NonNull String email, @NonNull String password) {
+        if (BuildConfig.DEBUG && Arrays.asList(BuildConfig.DEMO_ACCOUNT_EMAILS).contains(email)) {
+            signIn(email, password, true);
+        }
+    }
+
+    private void signIn(String rawEmail, String password, boolean demoLogin) {
         String email = rawEmail.trim();
         if (email.isEmpty() || password.isEmpty()) {
             messageResEvent.setValue(R.string.core_login_empty_credentials);
@@ -121,6 +134,13 @@ public class LoginViewModel extends ViewModel {
                                 result -> {
                                     if (result.isSuccess() && biometricQuickLoginStore.isEnabledForEmail(email)) {
                                         biometricQuickLoginStore.saveCredentials(email, password);
+                                    }
+                                    if (demoLogin) {
+                                        if (result.isSuccess()) {
+                                            biometricQuickLoginStore.saveDemoCredentials(email, password);
+                                        } else if ("INVALID_CREDENTIALS".equals(result.getErrorCode())) {
+                                            biometricQuickLoginStore.clearDemoCredentials(email);
+                                        }
                                     }
                                     handleAuthOutcome(result);
                                 },

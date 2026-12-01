@@ -48,7 +48,7 @@ public class BranchMapViewModel extends ViewModel {
     private Branch nearestBranch;
     @Nullable
     private Branch selectedBranch;
-    private String openRouteApiKey = "";
+    private String openRouteApiKey;
 
     @Inject
     public BranchMapViewModel(
@@ -59,7 +59,6 @@ public class BranchMapViewModel extends ViewModel {
         this.getAllBranchesUseCase = getAllBranchesUseCase;
         this.findNearestBranchUseCase = findNearestBranchUseCase;
         this.getWalkingRouteUseCase = getWalkingRouteUseCase;
-        loadBranches();
     }
 
     public LiveData<UiState<BranchMapUiState>> getUiState() {
@@ -70,8 +69,11 @@ public class BranchMapViewModel extends ViewModel {
         return routeLoading;
     }
 
-    public void setOpenRouteApiKey(String apiKey) {
-        this.openRouteApiKey = apiKey != null ? apiKey : "";
+    public void initialize(@NonNull String apiKey) {
+        if (openRouteApiKey == null) {
+            openRouteApiKey = apiKey;
+            loadBranches();
+        }
     }
 
     public void loadBranches() {
@@ -133,9 +135,8 @@ public class BranchMapViewModel extends ViewModel {
         }
         Branch target = selectedBranch;
         WalkingRoute initialFallback = WalkingRoute.straightLine(currentUserLocation, target.getLocation());
-        emitMapSuccess(target, initialFallback);
-
         routeLoading.setValue(true);
+        emitMapSuccess(target, initialFallback);
         routeDisposable = getWalkingRouteUseCase.execute(
                         currentUserLocation,
                         target.getLocation(),

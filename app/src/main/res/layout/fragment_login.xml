@@ -140,6 +140,15 @@
                         android:visibility="gone"
                         app:icon="@drawable/ic_np_fingerprint"
                         app:iconGravity="textStart" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDemoLogin"
+                        style="@style/Widget.NovaPay.Button.Outlined"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/demo_login_action"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

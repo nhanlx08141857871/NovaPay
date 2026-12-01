@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="demo_login_action">Đăng nhập nhanh demo</string>
+    <string name="demo_login_officer">Nhân viên ngân hàng (Officer)</string>
+    <string name="demo_login_customer">Khách hàng %1$d</string>
+    <string name="demo_login_setup_title">Thiết lập đăng nhập nhanh</string>
+    <string name="demo_login_password_hint">Mật khẩu demo</string>
+    <string name="demo_login_save_action">Đăng nhập và lưu</string>
+    <string name="demo_login_forget_action">Xóa đăng nhập đã lưu</string>
+    <string name="demo_login_forgotten">Đã xóa đăng nhập demo đã lưu trên máy.</string>
+</resources>

@@ -12,14 +12,19 @@ import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import com.novabank.novapay.BuildConfig;
 import com.novabank.novapay.R;
 import com.novabank.novapay.core.security.BiometricHelper;
 import com.novabank.novapay.core.security.BiometricQuickLoginStore;
 import com.novabank.novapay.core.security.SessionManager;
 import com.novabank.novapay.core.ui.BaseFragment;
 import com.novabank.novapay.core.ui.StateLayoutHelper;
+import com.novabank.novapay.databinding.DialogDemoLoginBinding;
 import com.novabank.novapay.databinding.DialogForgotPasswordBinding;
 import com.novabank.novapay.databinding.FragmentLoginBinding;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.inject.Inject;
 
@@ -68,7 +73,60 @@ public class LoginFragment extends BaseFragment<FragmentLoginBinding> {
         b.btnForgotPassword.setOnClickListener(v -> showForgotPasswordDialog());
 
         setupBiometricQuickLoginButton();
+        setupDemoLoginButton();
         viewModel.checkExistingSession();
+    }
+
+    private void setupDemoLoginButton() {
+        if (!BuildConfig.DEBUG) {
+            return;
+        }
+        List<String> emails = new ArrayList<>();
+        List<CharSequence> labels = new ArrayList<>();
+        for (int i = 0; i < BuildConfig.DEMO_ACCOUNT_EMAILS.length; i++) {
+            String email = BuildConfig.DEMO_ACCOUNT_EMAILS[i];
+            if (!email.isEmpty()) {
+                emails.add(email);
+                labels.add(i == 0 ? getString(R.string.demo_login_officer)
+                        : getString(R.string.demo_login_customer, i));
+            }
+        }
+        if (emails.isEmpty()) {
+            return;
+        }
+        getBinding().btnDemoLogin.setVisibility(View.VISIBLE);
+        getBinding().btnDemoLogin.setOnClickListener(v -> new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.demo_login_action)
+                .setItems(labels.toArray(new CharSequence[0]), (dialog, which) ->
+                        selectDemoAccount(emails.get(which)))
+                .setNeutralButton(R.string.demo_login_forget_action, (dialog, which) -> {
+                    for (String email : emails) {
+                        biometricQuickLoginStore.clearDemoCredentials(email);
+                    }
+                    showSnackbar(getString(R.string.demo_login_forgotten));
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show());
+    }
+
+    private void selectDemoAccount(String email) {
+        BiometricQuickLoginStore.Credentials saved = biometricQuickLoginStore.readDemoCredentials(email);
+        if (saved != null) {
+            viewModel.onDemoLoginClicked(saved.email, saved.password);
+            return;
+        }
+
+        DialogDemoLoginBinding dialogBinding = DialogDemoLoginBinding.inflate(getLayoutInflater());
+        dialogBinding.tvDemoLoginEmail.setText(email);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.demo_login_setup_title)
+                .setView(dialogBinding.getRoot())
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.demo_login_save_action, (dialog, which) -> {
+                    CharSequence password = dialogBinding.etDemoPassword.getText();
+                    viewModel.onDemoLoginClicked(email, password != null ? password.toString() : "");
+                })
+                .show();
     }
 
     private void setupBiometricQuickLoginButton() {
