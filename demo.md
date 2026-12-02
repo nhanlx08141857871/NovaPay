@@ -1,267 +1,180 @@
-# KỊCH BẢN KIỂM THỬ THỦ CÔNG, CHỤP ẢNH BÁO CÁO & QUAY VIDEO DEMO — NOVAPAY
+# Kịch bản kiểm thử và trình diễn NovaPay
 
-> **Mục đích tài liệu:** Cẩm nang thực hành "3 trong 1" dành cho nhóm thực hiện dự án **NovaPay (`com.novabank.novapay`)** để:
-> 1. **Kiểm thử thủ công toàn diện (Manual QA Checklist):** Rà soát 100% luồng nghiệp vụ `CUSTOMER` & `OFFICER` và 16 kịch bản biên (`TC-01` → `TC-16`).
-> 2. **Thu hoạch trọn bộ 18 ảnh chụp màn hình (`Hình 4-1` → `Hình 4-18`):** Đi đúng 1 vòng từ trên xuống dưới là chụp đủ toàn bộ hình minh họa khớp 1–1 với Chương 4.3 trong `docs/report/BAO_CAO.md`.
-> 3. **Quay Video Demo & Bảo vệ trực tiếp (8–10 phút):** Có sẵn kịch bản phân cảnh theo phút và lời thoại thuyết minh (*Voiceover*) nhấn đúng các điểm ăn điểm kỹ thuật cao nhất.
+Kịch bản dùng **hai tài khoản đăng nhập** trong môi trường demo. Dành phần lớn thời gian cho Khách hàng. Officer thực hiện các bước cần quyền nhân viên và đối chiếu những thay đổi trên máy Khách hàng.
 
----
+## 1. Chuẩn bị trước buổi demo
 
-## PHẦN 1. CHUẨN BỊ MÔI TRƯỜNG TRƯỚC KHI TEST & BẤM MÁY QUAY (5 PHÚT)
+### 1.1 Thiết bị và tài khoản
 
-Thực hiện lần lượt 5 bước chuẩn bị dưới đây để quá trình test và quay video mượt tuyệt đối, không bị khựng hay văng lỗi cấu hình:
+| Thiết bị | Tài khoản | Email đăng nhập | Mật khẩu demo |
+| --- | --- | --- | --- |
+| Máy A, trình chiếu chính | Khách hàng — Nguyễn Phan Nhân | `SEED_MEMBER_1_EMAIL` trong `server/.env` | `NovaPay@2026` |
+| Máy B, trình chiếu khi cần | Officer — Trần Minh Quân | `SEED_OFFICER_EMAIL` trong `server/.env` | `NovaPay@Officer2026` |
 
-- [ ] **Bước 1 — Đánh thức hoặc khởi chạy Backend Server:**
-  - Nếu dùng máy chủ **Render Cloud**: Mở trình duyệt truy cập `<BACKEND_BASE_URL>/health` (chờ 15–30 giây nếu container ngủ đông) cho tới khi nhận được `{"ok":true}`.
-  - Nếu chạy máy chủ cục bộ để quay video tốc độ phản hồi cực nhanh:
-    ```powershell
-    cd server
-    npm run dev
-    ```
-- [ ] **Bước 2 — Khởi tạo lại dữ liệu mẫu sạch đẹp (nếu cần số dư tròn đẹp `50.000.000 ₫` trước khi bấm máy quay):**
-  ```powershell
-  cd server
-  npm run seed
-  ```
-  *(Lệnh `seed` sẽ đặt lại số dư gốc, các hóa đơn `UNPAID` và **giữ nguyên ảnh khuôn mặt eKYC thật** nếu bạn đã chụp trước đó).*
-- [ ] **Bước 3 — Chuẩn bị 2 Thiết bị / Máy ảo Android song song (Khuyên dùng để quay cảnh Realtime cực ăn điểm):**
-  - **Máy 1 (Màn hình chính — Vai trò `CUSTOMER`):** Đăng nhập tài khoản **Nguyễn Phan Nhân** (`SEED_MEMBER_1_EMAIL`), mở sẵn ứng dụng **Gmail** của email này trên điện thoại hoặc tab trình duyệt kế bên để lấy mã OTP 6 số thật trong 1 giây.
-  - **Máy 2 (Màn hình phụ cạnh bên — Vai trò `OFFICER` & `CUSTOMER 2`):** Dùng để đăng nhập **Trần Minh Quân** (`SEED_OFFICER_EMAIL`) khi demo quản trị thời gian thực, hoặc đăng nhập **Nguyễn Thành Đạt** (`SEED_MEMBER_2_EMAIL`) khi muốn quay cảnh 2 máy cùng nổ thông báo biến động số dư.
-- [ ] **Bước 4 — Cài đặt khóa màn hình & Vân tay trên Máy ảo (nếu quay bằng Android Emulator):**
-  - Vào **Settings → Security → Device lock / Pixel Imprint (Fingerprint)** trên máy ảo, đặt mã PIN máy (ví dụ `1111`).
-  - Khi tới bước chạm vân tay trên máy ảo, chạy lệnh chạm cảm biến ảo trên Terminal:
-    ```powershell
-    adb emu finger touch 1
-    ```
-  - Cấp đủ 3 quyền cho ứng dụng NovaPay khi được hỏi: **Camera** (chụp eKYC / FaceCheck / QR), **Notifications** (hiện thông báo nổi biến động số dư) và **Location** (bản đồ chi nhánh).
-- [ ] **Bước 5 (BẮT BUỘC TRƯỚC KHI TEST GIAO DỊCH `> 5.000.000 ₫`) — Nạp ảnh khuôn mặt thật vào hồ sơ eKYC:**
-  - Do hệ thống áp dụng chuẩn **Zero-False-Acceptance**, nếu tài khoản mới chỉ có ảnh placeholder 1x1 từ lệnh `seed`, giao dịch `> 5.000.000 ₫` sẽ bị chặn bởi mã lỗi `403 EKYC_FACE_NOT_FOUND`.
-  - Cách làm nhanh (mất 30 giây): Đăng nhập **Nguyễn Phan Nhân** → vào **Hồ sơ → Định danh eKYC** chụp khuôn mặt thật của người ngồi quay demo → qua Máy 2 đăng nhập **Officer Trần Minh Quân** → vào **Duyệt eKYC** bấm **Phê duyệt (`VERIFIED`)**. Từ lúc này, mọi giao dịch `> 5.000.000 ₫` sẽ đối chiếu trực tiếp với khuôn mặt thật của bạn!
+Các số tài khoản nhận trong bảng dữ liệu chỉ dùng để nhập hoặc quét QR. Hai máy duy trì đúng hai vai trò trên trong suốt kịch bản. Xem thêm danh sách tài khoản mẫu trong [TEST_ACCOUNTS.md](docs/TEST_ACCOUNTS.md).
 
----
+- [ ] Cài cùng bản APK trên hai máy. Bản build tại chỗ nằm ở [app-debug.apk](app/build/outputs/apk/debug/app-debug.apk). Thử mở app và đăng nhập từng vai trò trước khi chiếu.
+- [ ] Trên máy A, bật **Camera**, **Vị trí** và **Thông báo** khi app hỏi. Đăng ký vân tay hoặc sinh trắc học thiết bị cho luồng giao dịch giá trị cao. Nếu dùng máy ảo, đặt vị trí mô phỏng tại TP.HCM, ví dụ `10.7326, 106.6998`.
+- [ ] Mở sẵn Gmail của Khách hàng trên một tab riêng để lấy OTP. Kiểm tra hộp thư đến, mục Spam và thời gian nhận thư. Khi quay, che mã OTP, PIN, mật khẩu và hộp thư.
+- [ ] Kiểm tra **Đăng nhập nhanh demo** trên bản debug. Nếu cần dùng khi trình diễn, thiết lập một lần trên từng máy. Tab này lưu riêng trên thiết bị. Chuẩn bị mật khẩu từ bảng nếu phải nhập lại.
+- [ ] Để sẵn một ảnh mẫu trong thư viện máy A để đổi ảnh đại diện. Chuẩn bị ánh sáng trước camera và xác nhận người chụp eKYC cũng là người thực hiện các bước FaceCheck.
 
-## PHẦN 2. BẢNG TRA CỨU NHANH DỮ LIỆU KIỂM THỬ (CHEAT SHEET)
+### 1.2 Mở Render và kiểm tra các dịch vụ
 
-Giữ bảng này mở sẵn ở màn hình phụ khi kiểm thử hoặc quay video để copy-paste tức thì:
+1. Mở [Render Dashboard](https://dashboard.render.com/), vào dịch vụ `novapay-api-3xco` và giữ sẵn tab **Logs**. Kiểm tra bản deploy đang **Live** và có các thay đổi OTP tiết kiệm, PIN giao dịch giá trị cao và duyệt ảnh eKYC.
+2. Mở [đường dẫn kiểm tra backend](https://novapay-api-3xco.onrender.com/health). Đợi phản hồi `200` với `{"ok":true}` rồi mới chạy bước có gọi API. Nếu dịch vụ Free đã ngủ, yêu cầu đầu tiên có thể mất khoảng một phút. Khi nghỉ lâu, mở lại `/health` trước khi tiếp tục. [Cơ chế khởi động lại của Render](https://render.com/docs/free#spinning-down-on-idle)
+3. Kiểm tra APK đang trỏ đúng máy chủ Render. Gọi thử một thao tác tra cứu người nhận từ app để xác nhận app kết nối được. Các luồng OTP, Stripe và đối chiếu khuôn mặt cần kiểm tra riêng dù `/health` đã ổn.
+4. Chuẩn bị một lượt chuyển khoản nhỏ để kiểm tra **Brevo gửi OTP**, một lượt tải bản đồ tại điểm có đường bộ và một câu hỏi ngắn để kiểm tra chatbot. Xác nhận môi trường Stripe đã dùng khóa test ở cả APK và backend.
+5. Mở [Firebase Console](https://console.firebase.google.com/project/novapay-71326/overview) nếu cần đối chiếu trạng thái tài khoản hoặc hóa đơn trong buổi chạy thử. Kịch bản dùng Rules và chỉ mục hiện tại.
 
-### 2.1 Danh sách 4 tài khoản chính thức (Email lấy từ `server/.env`)
+### 1.3 Chuẩn bị mã QR
 
-| Vai trò | Họ và tên | Biến Email trong `server/.env` | Mật khẩu | Trạng thái gốc | Số TK Thanh toán (`CHECKING`) | Số TK Tiết kiệm (`SAVING`) | Số TK Vay (`MORTGAGE`) |
-| :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`OFFICER`** | **Trần Minh Quân** | `SEED_OFFICER_EMAIL` | `NovaPay@Officer2026` | `ACTIVE` / `VERIFIED` | *(Quản trị viên)* | — | — |
-| **`CUSTOMER 1`** | **Nguyễn Phan Nhân** | `SEED_MEMBER_1_EMAIL` | `NovaPay@2026` | `ACTIVE` / `VERIFIED` | **`1001000001`** (`50.000.000 ₫`) | **`2001000001`** (`100M`, 12T, `6.0%`) | **`3001000001`** (Dư nợ `350M`, `6,2M`/tháng) |
-| **`CUSTOMER 2`** | **Nguyễn Thành Đạt** | `SEED_MEMBER_2_EMAIL` | `NovaPay@2026` | `ACTIVE` / `VERIFIED` | **`1001000002`** (`50.000.000 ₫`) | **`2001000002`** (`80M`, 6T, `5.2%`) | **`3001000002`** (Dư nợ `240M`, `3,5M`/2 tuần) |
-| **`CUSTOMER 3`** | **Nguyễn Văn Duy** | `SEED_MEMBER_3_EMAIL` | `NovaPay@2026` | `ACTIVE` / **`PENDING`** | **`1001000003`** (`50.000.000 ₫`) | **`2001000003`** (`120M`, 12T, `6.0%`) | **`3001000003`** (Dư nợ `300M`, `5,5M`/tháng) |
+- [ ] Chuẩn bị **QR chuyển đến tài khoản nội bộ `1001000002`** trước khi quay. Nếu đã có ảnh QR của tài khoản này, lưu ảnh trên máy tính hoặc máy B. Nếu cần tạo mới, dùng công cụ tạo QR ở chế độ **văn bản** và nhập nguyên một trong các nội dung sau.
 
-### 2.2 Mã tra cứu giao dịch, Hóa đơn, Thẻ Stripe & Câu hỏi Chatbot mẫu
+```text
+1001000002
+```
 
-| Nhóm nghiệp vụ | Dữ liệu nhập để kiểm thử | Ý nghĩa / Kịch bản kiểm chứng |
-| :--- | :--- | :--- |
-| **Chuyển tiền Nội bộ** | Số TK: **`1001000002`** | Tự động hiện tên **Nguyễn Thành Đạt** qua `GET /accounts/lookup` |
-| **Chuyển tiền Liên ngân hàng** | Ngân hàng: **`Vietcombank (VCB)`** — Số TK: **`0071000889911`** | Đã có sẵn trong danh bạ thụ hưởng (*Anh Bình VCB — Trần Văn Bình*) |
-| **Hóa đơn Điện `<= 5M`** | Mã KH: **`PE0100001234`** (`EVN TP.HCM`) | Số tiền **`850.000 ₫`** (`UNPAID`) — Kiểm thử luồng OTP 2FA chuẩn |
-| **Hóa đơn Điện `> 5M` (Đinh)** | Mã KH: **`PE0100009999`** (`EVN TP.HCM`) | Số tiền **`6.200.000 ₫`** (`UNPAID`) — Kích hoạt đủ **3 lớp bảo mật** (`FaceCheck` + Vân tay + OTP) |
-| **Hóa đơn Nước** | Mã KH: **`NU0700005678`** (`240.000 ₫`, `UNPAID`) / **`NU0700008888`** (`PAID`) | Kiểm thử lọc loại hóa đơn Nước & trạng thái đã thanh toán |
-| **Thẻ Quốc tế Stripe Test** | Số thẻ: **`4242 4242 4242 4242`** • Hạn: **`12/30`** • CVC: **`123`** • ZIP: **`70000`** | Thẻ Visa kiểm thử chuẩn của Stripe trên `PaymentSheet` (luôn `succeeded`) |
-| **Thẻ Stripe Từ chối (Test lỗi)** | Số thẻ: **`4000 0000 0000 0002`** • Hạn: **`12/30`** • CVC: **`123`** | Kiểm thử thẻ bị từ chối — đảm bảo số dư tài khoản `CHECKING` **không bị cộng khống** |
-| **Smart PIN Giao dịch 6 số** | PIN gợi ý khi thiết lập: **`123456`** (hoặc **`246810`**) | Dùng cho Mở/Tất toán sổ tiết kiệm, chỉnh hạn mức và khóa thẻ khẩn cấp |
-| **Câu lệnh hỏi AI Chatbot** | *"Tháng này tôi thu chi bao nhiêu và còn bao nhiêu tiền? Cho tôi đóng tiền điện"* | Kiểm chứng AI đọc đúng số dư thực tế + hiện nút DeepLink `[Thanh toán hóa đơn]` |
+Hoặc dùng nội dung bên dưới để điền sẵn số tiền và ghi chú.
 
----
+```text
+novapay://transfer?accountNumber=1001000002&bankCode=NOVAPAY&amount=100000&note=Demo%20QR%20NovaPay
+```
 
-## PHẦN 3. QUY TRÌNH KIỂM THỬ THỦ CÔNG TỪ A → Z & CHỤP ĐỦ 18 ẢNH BÁO CÁO
+- [ ] Để ảnh QR trên màn hình thứ hai, độ sáng đủ cao và có viền trắng. Quét thử một lần trước khi quay rồi thoát màn xác nhận. Khi chạy thật, kiểm tra app điền đúng tài khoản nhận và tra được tên **Nguyễn Thành Đạt**.
+- [ ] Mã QR do máy A tự hiển thị ở chi tiết `1001000001` dùng để minh họa chức năng **nhận tiền**. Dùng mã `1001000002` để chạy ca chuyển tiền từ máy A.
 
-> **Quy ước:** Đi tuần tự từ **Giai đoạn 1 → Giai đoạn 6**. Tại mỗi dòng có biểu tượng **`📸 [CHỤP ẢNH BÁO CÁO — Hình 4-X]`**, hãy chụp màn hình lưu lại theo đúng tên `Hinh_4_X.png` để chèn thẳng vào `docs/report/BAO_CAO.md`!
+### 1.4 Chuẩn bị thẻ Stripe Test
 
-### GIAI ĐOẠN 1: Xác thực, Định danh eKYC hai chiều & Phân quyền (`Hình 4-1`, `Hình 4-6a`, `Hình 4-17`)
+Chọn **Stripe Sandbox/Test mode** và dùng số thẻ kiểm thử dưới đây. Mọi số tiền trong kịch bản là số liệu mô phỏng. [Tài liệu thẻ kiểm thử Stripe](https://docs.stripe.com/testing)
 
-- [ ] **1.1 Kiểm tra màn hình Đăng nhập & Quên mật khẩu:**
-  - Mở ứng dụng NovaPay. Bấm **Quên mật khẩu?**, nhập email `SEED_MEMBER_1_EMAIL` để kiểm tra hộp thoại khôi phục mật khẩu qua Firebase Auth, sau đó đóng hộp thoại.
-  - Đăng nhập tài khoản **Nguyễn Phan Nhân** (`SEED_MEMBER_1_EMAIL` / `NovaPay@2026`).
-  - Vào **Hồ sơ → Cài đặt bảo mật** (hoặc hộp thoại gợi ý sau đăng nhập) bật **Đăng nhập nhanh bằng sinh trắc học**, đăng xuất ra lại màn hình Login và bấm nút **Đăng nhập bằng vân tay** để hiện `BiometricPrompt`.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-1]:** Chụp (1) Màn hình Đăng nhập thương mại và (2) Hộp thoại quét vân tay `BiometricPrompt` (hoặc hộp thoại Quên mật khẩu) để ghép thành *Hình 4-1*.
-- [ ] **1.2 Kiểm tra chụp eKYC có Liveness tại biên (`Customer`) & Chặn giao dịch khi `PENDING`:**
-  - Đăng nhập tài khoản **Nguyễn Văn Duy** (`SEED_MEMBER_3_EMAIL` / `NovaPay@2026` — đang ở trạng thái `eKYC: PENDING`).
-  - Thử vào **Chuyển tiền**, nhập chuyển `100.000 ₫` → Xác nhận hệ thống **chặn ngay** với thông báo yêu cầu hoàn tất định danh eKYC (`EKYC_REQUIRED`).
-  - Mở màn hình **Định danh khuôn mặt eKYC (`EkycCaptureFragment`)**:
-    - Thử nghiêng đầu sang trái `> 15°` → Kiểm tra dòng chữ nhắc *"Vui lòng nhìn thẳng vào camera"*.
-    - Thử nhắm mắt → Kiểm tra dòng chữ nhắc *"Vui lòng mở cả hai mắt"*, nút chụp bị vô hiệu hóa.
-    - Nhìn thẳng, mở rõ hai mắt → Khung chuyển xanh *"Khuôn mặt hợp lệ — Sẵn sàng chụp"* → Bấm chụp & gửi hồ sơ (`status: PENDING`).
-  - *(Làm tương tự một lần chụp khuôn mặt thật cho tài khoản chính **Nguyễn Phan Nhân** để phục vụ bước `FaceCheck > 5M` ở Giai đoạn 3).*
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-6 (nửa trái)]:** Chụp màn hình camera eKYC khi báo khung xanh hợp lệ.
-- [ ] **1.3 Kiểm tra Officer duyệt hồ sơ eKYC (`PENDING → VERIFIED`):**
-  - Trên Máy 2, đăng nhập **Officer Trần Minh Quân** (`SEED_OFFICER_EMAIL` / `NovaPay@Officer2026`).
-  - Vào **Duyệt eKYC & Hậu kiểm (`OfficerEkycReviewFragment`)**, kiểm tra ảnh chân dung vừa chụp hiện rõ nét.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-17]:** Chụp màn hình Duyệt hồ sơ eKYC & Hậu kiểm trên tài khoản Officer (trước khi bấm nút Phê duyệt để thấy rõ thẻ hồ sơ chờ duyệt và 2 nút *Phê duyệt / Từ chối*).
-  - Bấm **Phê duyệt (`VERIFIED`)** cho cả hồ sơ của **Nguyễn Phan Nhân** và **Nguyễn Văn Duy** → Kiểm tra trên máy khách hàng nhận được thông báo đẩy xác thực eKYC thành công.
+| Mục đích | Số thẻ | Hạn | CVC | ZIP/mã bưu chính nếu form hỏi |
+| --- | --- | --- | --- | --- |
+| Nạp thành công | `4242 4242 4242 4242` | `12/34` hoặc tháng/năm trong tương lai | `123` | `70000` |
+| Kiểm tra từ chối | `4000 0000 0000 0002` | `12/34` hoặc tháng/năm trong tương lai | `123` | `70000` |
 
----
+Số tiền đề xuất cho mỗi lượt nạp là **200.000 ₫**. Ghi lại số dư trước lúc mở Stripe PaymentSheet để đối chiếu khi thanh toán thành công hoặc bị từ chối.
 
-### GIAI ĐOẠN 2: Trang chủ, 3 Loại Tài khoản & Tiết kiệm Trực tuyến (`Hình 4-2`, `Hình 4-3`, `Hình 4-4`)
+### 1.5 Chuẩn bị dữ liệu để nhập nhanh
 
-*(Đăng nhập tài khoản chính **Nguyễn Phan Nhân** — `SEED_MEMBER_1_EMAIL` trên Máy 1)*
+| Luồng | Dữ liệu demo |
+| --- | --- |
+| Tài khoản nguồn | Thanh toán `1001000001` của Khách hàng trên máy A |
+| Hai loại tài khoản còn lại | Tiết kiệm `2001000001`, khoản vay `3001000001` |
+| Chuyển nội bộ | `1001000002` — Nguyễn Thành Đạt, số tiền gợi ý `100.000 ₫` |
+| Chuyển liên ngân hàng mô phỏng | Vietcombank `VCB`, `0071000889911`, Trần Văn Bình, số tiền gợi ý `150.000 ₫` |
+| Giao dịch giá trị cao | Chuyển nội bộ tới `1001000002`, số tiền `6.000.000 ₫` |
+| Hóa đơn điện EVN TP.HCM | `PE0100001234` — `850.000 ₫` |
+| Hóa đơn nước SAWACO Nhà Bè | `NU0700005678` — `240.000 ₫` |
+| Thử tra cứu hóa đơn đã trả | `NU0700008888` — trạng thái mẫu `PAID`. Màn tra cứu hóa đơn chưa trả có thể trả danh sách rỗng. |
+| Mã điện giá trị cao dự phòng | `PE0100009999` — `6.200.000 ₫`. Ca FaceCheck chính dùng chuyển nội bộ để kịch bản hai tài khoản dễ lặp lại. |
+| Nạp điện thoại mô phỏng | `0902000001`, Viettel, `100.000 ₫` |
+| Dịch vụ mẫu | Vé CGV IMAX `150.000 ₫`/vé × 2. Các tab còn lại có chuyến bay SGN–Đà Nẵng, khách sạn Dalat Heritage và tai nghe NovaAudio Pro. |
+| Mở tiết kiệm | `5.000.000 ₫`, kỳ hạn `6 tháng`, nguồn `1001000001` |
+| Trả khoản vay | `3001000001`. Kiểm tra số tiền kỳ trả đang hiển thị, dữ liệu seed là `6.200.000 ₫`/tháng. |
+| Tìm trong lịch sử | Nội dung `Demo QR NovaPay`, mã giao dịch trên biên lai hoặc số tiền `100000` |
+| Chatbot | “Cho tôi xem giao dịch tháng này”, “Mở thanh toán tiền điện”, “Tôi muốn nạp điện thoại” |
+| Tạo hồ sơ ở màn Officer | Tên “Khách hàng Demo”, email thử nghiệm chưa tồn tại thuộc nhóm, số điện thoại và giấy tờ giả lập phù hợp định dạng trong form. Hồ sơ này chỉ dùng để minh họa thao tác tạo. |
 
-- [ ] **2.1 Kiểm tra Trang chủ & Biểu đồ Dòng tiền Tháng:**
-  - Quan sát Trang chủ (`CustomerHomeFragment`): Bấm biểu tượng **Con mắt** để ẩn (`******** ₫`) rồi bấm lại để hiện tổng số dư.
-  - Kiểm tra biểu đồ cột `MPAndroidChart` hiển thị cột **Tổng thu (`52.000.000 ₫`)** và **Tổng chi (`2.000.000 ₫`)** trong tháng.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-2]:** Chụp trọn vẹn màn hình Trang chủ Khách hàng (hiện rõ số dư, chuông thông báo, danh sách thẻ tài khoản, lưới phím tắt và biểu đồ Thu/Chi).
-- [ ] **2.2 Kiểm tra Bộ định tuyến `AccountRouterFragment` & Chi tiết 3 loại tài khoản:**
-  - Chạm vào thẻ **Tài khoản Thanh toán (`1001000001`)** → Kiểm tra hiển thị số dư `50.000.000 ₫`, hạn mức ngày/lần và hình **Mã QR nhận tiền cá nhân** sắc nét.
-  - Quay lại, chạm vào thẻ **Tài khoản Tiết kiệm (`2001000001`)** → Kiểm tra gốc `100.000.000 ₫`, kỳ hạn `12 tháng`, lãi suất `6,0%/năm` và **Tiền lãi dự kiến hàng tháng = `500.000 ₫`** (`floor(100.000.000 * 6.0 / 1200)`).
-  - Quay lại, chạm vào thẻ **Khoản vay Thế chấp (`3001000001`)** → Kiểm tra dư nợ `350.000.000 ₫`, lãi vay `8,5%/năm`, chu kỳ trả hàng tháng `6.200.000 ₫` và ngày đến hạn tiếp theo.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-3]:** Chụp đủ 3 màn hình chi tiết `Checking`, `Saving`, `Mortgage` để ghép bộ 3 ảnh ngang cho *Hình 4-3*.
-- [ ] **2.3 Kiểm tra Thiết lập Smart PIN, Mở mới & Tất toán Sổ tiết kiệm trực tuyến (`TC-10`):**
-  - Vào **Hồ sơ → Cài đặt bảo mật (`SecuritySettingsFragment`)**, thiết lập **Smart PIN giao dịch 6 số** lần đầu là `123456`.
-  - Quay về Trang chủ / Tiết kiệm → chọn **Mở sổ tiết kiệm trực tuyến (`OpenSavingFragment`)**:
-    - Chọn nguồn tiền `1001000001`, nhập số tiền gốc **`5.000.000 ₫`**, chọn kỳ hạn **`6 tháng` (`5,2%/năm`)** → Kiểm tra ngày đáo hạn và tiền lãi cuối kỳ tự động tính toán trên màn hình.
-    - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-4 (nửa trái)]:** Chụp màn hình Mở sổ tiết kiệm trực tuyến khi đã điền đủ thông tin dự phóng lãi.
-    - Bấm **Mở sổ tiết kiệm** → Nhập Smart PIN `123456` → Kiểm tra tài khoản `CHECKING` giảm xuống `45.000.000 ₫` và xuất hiện sổ tiết kiệm mới `5.000.000 ₫` ở trạng thái `ACTIVE`.
-  - Chạm mở chính sổ tiết kiệm `5.000.000 ₫` vừa tạo → bấm **Tất toán sổ tiết kiệm**:
-    - Kiểm tra hộp thoại dự toán (`dialog_settle_saving`) báo rõ đây là **Tất toán trước hạn** (áp dụng lãi không kỳ hạn `0,5%/năm` theo số ngày thực gửi).
-    - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-4 (nửa phải)]:** Chụp hộp thoại xác nhận tất toán sổ tiết kiệm kèm ô nhập Smart PIN.
-    - Nhập Smart PIN `123456` để xác nhận tất toán → Kiểm tra tiền gốc hoàn về tài khoản `CHECKING` (`50.000.000 ₫`), sổ chuyển sang `CLOSED` và nhận thông báo `SAVING`.
+### 1.6 Chốt trạng thái ban đầu
 
----
+- [ ] Kiểm tra tài khoản Khách hàng đang **ACTIVE**, tài khoản thanh toán đang hoạt động, số dư đủ cho các ca đã chọn và hạn mức mỗi lần/ngày đủ cho chuyển `6.000.000 ₫` và trả kỳ vay. Ghi số dư hiện tại thay vì giả định bằng số dư seed.
+- [ ] Kiểm tra hai mã điện/nước chính còn khoản chưa trả. Các ca thanh toán, tạo đơn, rút tiền và trả vay sẽ thay đổi dữ liệu. Kiểm thử đầy đủ trước và giữ khoản chưa trả cho lần trình diễn, hoặc chuẩn bị dữ liệu trên môi trường demo riêng nếu cần chạy lại.
+- [ ] Chuẩn bị **PIN giao dịch 6 số** của Khách hàng. PIN thiết bị, PIN giao dịch, mật khẩu và OTP là bốn thông tin khác nhau. Nếu cần quay cảnh thiết lập PIN, thực hiện ca `KH-03` trước các bước phụ thuộc PIN.
+- [ ] Kiểm tra hồ sơ `VERIFIED` có ảnh eKYC thật. Nếu còn ảnh mẫu seed, Officer vào **Quản lý khách hàng**, tìm Khách hàng máy A, chọn **Chụp eKYC tại quầy** rồi duyệt hồ sơ. Khách hàng vừa chụp dùng chính khuôn mặt đó để thử FaceCheck và đổi ảnh.
+- [ ] Ghi trước lãi suất 6 tháng và hạn mức hiện hành để có thể trả về giá trị cũ sau buổi demo. Dùng dữ liệu seed làm mốc tham khảo. Chạy `npm run seed` chỉ khi đã chủ động chọn một môi trường demo để đặt lại dữ liệu và đã cấu hình các biến mật khẩu seed cần thiết.
 
-### GIAI ĐOẠN 3: Chuyển tiền, QR, Bảo mật 3 lớp `> 5M` & Cổng Stripe (`Hình 4-5` → `Hình 4-9`)
+## 2. Kịch bản tài khoản Officer
 
-- [ ] **3.1 Kiểm tra Chặn tự chuyển cho chính mình (`TC-04`) & Tra cứu người nhận nội bộ (`TC-02`):**
-  - Mở **Chuyển tiền (`TransferFragment`)**:
-    - Thử nhập số tài khoản nhận `1001000001` (trùng tài khoản nguồn) → Kiểm tra hệ thống báo lỗi không cho phép chuyển cùng tài khoản (`TC-04`).
-    - Đổi sang nhập số tài khoản **`1001000002`** → Kiểm tra ngay khi nhập xong, hệ thống tự gọi `/accounts/lookup` và hiển thị tên chủ tài khoản **Nguyễn Thành Đạt** (`TC-02`).
-    - Mở thử màn hình **Quét mã QR (`QrScannerFragment`)** từ nút biểu tượng QR để kiểm tra camera sau & thử quét mã QR cá nhân của Máy 2 (tự động điền số TK `1001000002`).
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-5]:** Chụp (1) Màn hình Chuyển tiền đã tự hiện tên *Nguyễn Thành Đạt* và (2) Màn hình Quét mã QR CameraX.
-- [ ] **3.2 Kiểm tra Chuyển tiền nội bộ `<= 5.000.000 ₫`, OTP Email thật, Thông báo 2 chiều & Biên lai (`TC-03`):**
-  -*(Mẹo: Đăng nhập sẵn tài khoản **Nguyễn Thành Đạt** trên Máy 2 để thấy thông báo nổi song song cả 2 máy).*
-  - Trên Máy 1 (**Nguyễn Phan Nhân**), nhập chuyển **`500.000 ₫`** tới `1001000002`, nội dung *"Chuyển tiền ăn trưa nhóm NovaPay"* → Bấm **Tiếp tục**.
-  - Vì `500.000 ₫ <= 5.000.000 ₫`, ứng dụng mở thẳng hộp thoại **Xác thực OTP 2FA (`OtpVerificationDialogFragment`)** đếm ngược `180s` (không yêu cầu quét mặt).
-  - Mở hộp thư **Gmail** của `SEED_MEMBER_1_EMAIL` lấy mã OTP 6 chữ số do Brevo vừa gửi.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-7]:** Chụp (1) Hộp thoại nhập OTP đang đếm ngược 180s và (2) Email OTP thực tế từ NovaPay trong Gmail để ghép thành *Hình 4-7*.
-  - Nhập đúng 6 số OTP → Bấm **Xác nhận**:
-    - Kiểm tra chuyển sang màn hình **Biên lai điện tử (`ReceiptFragment`)** báo `THÀNH CÔNG`.
-    - Kiểm tra **System Push Notification** bật nổi trên thanh trạng thái của cả Máy 1 (`-500.000 ₫`) và Máy 2 (`+500.000 ₫`).
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-8]:** Chụp màn hình Biên lai giao dịch thành công; bấm thử nút **Chia sẻ ảnh PNG** và **Xuất PDF** để kiểm chứng `FileProvider` hoạt động tốt.
-- [ ] **3.3 Kiểm tra Giao dịch Giá trị cao `> 5.000.000 ₫` — Đủ 3 Lớp Bảo Mật (`TC-06`, `TC-07`, `TC-08`):**
-  - Vào **Thanh toán Hóa đơn (`UtilityBillFragment`)**, chọn loại **Tiền điện**, nhập mã khách hàng **`PE0100009999`** → Bấm **Tra cứu** → Hiện hóa đơn EVN TP.HCM trị giá **`6.200.000 ₫`** (`UNPAID`).
-  - Bấm **Thanh toán ngay**: Vì `6.200.000 ₫ > 5.000.000 ₫`, Server tạo bản nháp `PENDING_FACE` (**chưa gửi OTP**) và tự động bật **`FaceCheckDialogFragment`**:
-    - **Bước thử tấn công giả mạo (`TC-06`):** Nhờ một bạn khác trong nhóm đưa khuôn mặt vào camera (hoặc che một phần khuôn mặt khác chủ TK) rồi bấm *Xác minh khuôn mặt* → Kiểm tra Gemini `2.5 Flash` trả về lỗi **`403 FACE_MISMATCH`** hiển thị cảnh báo màu đỏ rõ ràng và không gửi OTP!
-    - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-6 (nửa phải)]:** Chụp ngay màn hình hộp thoại `FaceCheckDialogFragment` đang hiện cảnh báo đỏ từ chối khuôn mặt không khớp (`FACE_MISMATCH`).
-    - **Bước xác thực chính chủ (`TC-07`):** Chủ tài khoản **Nguyễn Phan Nhân** nhìn thẳng vào camera, mở rõ 2 mắt → Bấm *Xác minh khuôn mặt* → Khớp (`confidence >= 0.80`)!
-    - **Lớp 2 (Sinh trắc học thiết bị):** Hộp thoại vân tay/mã khóa máy bật lên → Quét vân tay (`adb emu finger touch 1` hoặc cảm biến thật) → Báo `Đã xác thực sinh trắc học`.
-    - **Lớp 3 (OTP Email 180s):** Kiểm tra Gmail nhận mã OTP mới vừa phát hành sau khi qua `FaceCheck` → Nhập 6 chữ số OTP → Bấm **Xác nhận**!
-    - Kiểm tra kết quả: Giao dịch `6.200.000 ₫` thành công, hóa đơn `PE0100009999` tự động chuyển sang trạng thái **`PAID` (Đã thanh toán)**!
-  - *(Kiểm thử phụ `TC-08` nếu muốn kiểm chứng khóa OTP):* Khởi tạo thử 1 giao dịch nhỏ `100.000 ₫`, cố tình nhập sai OTP `000000` liên tiếp **5 lần** → Kiểm tra lần thứ 5 báo `TOO_MANY_ATTEMPTS` và hủy bản nháp.
-- [ ] **3.4 Kiểm tra Nạp tiền Trực tuyến qua Cổng Quốc tế Stripe `PaymentSheet` (`TC-09`):**
-  - Mở **Nạp / Rút tiền (`DepositWithdrawFragment`)**, chọn tab **Nạp trực tuyến (Stripe)**, nhập số tiền **`200.000 ₫`** → Bấm **Tiếp tục**.
-  - Nhập mã OTP 6 số nhận từ Gmail (lưu ý: dù nạp `> 5M` thì giao dịch nạp `GATEWAY` vẫn được miễn `FaceCheck` đúng đặc tả).
-  - Sau khi xác nhận OTP, giao diện **`Stripe PaymentSheet`** bật lên (lúc này kiểm tra nhanh số dư tài khoản vẫn **chưa cộng** vì đang ở `PENDING_PAYMENT`).
-  - Nhập thẻ kiểm thử quốc tế: Số thẻ **`4242 4242 4242 4242`**, MM/YY **`12/30`**, CVC **`123`**, ZIP **`70000`**.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-9]:** Chụp (1) Màn hình Nạp tiền và (2) Bảng thanh toán thẻ quốc tế `Stripe PaymentSheet` đang điền thẻ `4242...`.
-  - Bấm **Pay `200.000 ₫`** → Ứng dụng gọi `/payments/finalize`, cộng đúng `+200.000 ₫` vào tài khoản `1001000001`, bắn thông báo biến động `IN` và mở Biên lai nạp tiền!
+Chạy `NV-01` đến `NV-03` lúc mở đầu hoặc ở buổi diễn tập. `NV-04` chỉ thực hiện khi Khách hàng đã gửi ảnh chờ. `NV-05` giữ đến cuối.
 
----
+| Ca kiểm thử | Thao tác trên máy B | Kết quả cần thấy |
+| --- | --- | --- |
+| **NV-01 · Đăng nhập và bảng điều khiển** | Đăng nhập Officer; xem KPI, hàng đợi duyệt, khu vực hậu kiểm FaceCheck và Nhật ký kiểm toán. Bấm làm mới. | Mở đúng bảng điều khiển Nhân viên, các số liệu tải được. Khi có hồ sơ cần hậu kiểm, mở mục này để xem bản ghi; trạng thái rỗng là hợp lệ nếu chưa có ca cần hậu kiểm. |
+| **NV-02 · Tạo, sửa và chụp eKYC tại quầy** | Vào **Quản lý khách hàng** → tạo hồ sơ thử nghiệm bằng dữ liệu bảng chuẩn bị → tìm lại → sửa một trường liên hệ và lưu. Mở nút chụp tại quầy. Nếu cần quay cảnh chụp thật, thực hiện trên hồ sơ demo với sự đồng ý của người chụp. | Hồ sơ mới có tài khoản thanh toán, tìm lại được và hiện thông tin vừa sửa. Nếu hoàn tất chụp tại quầy, hồ sơ vào hàng đợi `PENDING`. Lịch sử kiểm toán ghi nhận các thao tác đã thực hiện. |
+| **NV-03 · Cập nhật lãi suất** | Ghi lại lãi suất 6 tháng, đổi thử từ `5,2%` sang `5,4%` nếu dữ liệu ban đầu đúng giá trị seed. Trên máy A mở lại hoặc làm mới màn **Mở sổ**, chọn 6 tháng để đối chiếu. Khôi phục lãi suất cũ sau kiểm thử. | Biểu lãi suất và dự tính trên màn mở sổ phản ánh mức mới. Có bản ghi **Cập nhật lãi suất**. |
+| **NV-04 · Duyệt ảnh eKYC và xem nhật ký** | Sau `KH-04`, mở **Duyệt eKYC**, tìm khách hàng đang chờ, xem ảnh mới, chọn **Phê duyệt**. Trong buổi kiểm thử đầy đủ, cho khách hàng gửi thêm một ảnh và thử **Từ chối** ở lượt sau. Chạm sự kiện trong **Nhật ký kiểm toán**. | Lượt duyệt đưa hồ sơ về `VERIFIED` và dùng ảnh đã duyệt mới. Lượt từ chối ảnh đổi khôi phục `VERIFIED` bằng ảnh đã xác minh trước đó. Nhật ký nhóm theo ngày, có trạng thái và chi tiết khi chạm. |
+| **NV-05 · Khóa và mở khóa tài khoản** | Cuối buổi, để máy A ở Trang chủ. Trên máy B khóa Khách hàng, thử lại đăng nhập trên máy A, rồi mở khóa từ trang Nhân viên và thử đăng nhập lại. | Phiên khách hàng bị kết thúc. Đăng nhập khi khóa hiện **“Tài khoản của bạn đã bị khóa bởi ngân hàng. Vui lòng liên hệ quầy giao dịch.”** Mở khóa xong đăng nhập lại được. Nhật ký có sự kiện khóa và mở khóa. |
 
-### GIAI ĐOẠN 4: Hệ sinh thái Tiện ích, Sao kê PDF, Thông báo, Bảo mật, Bản đồ & AI (`Hình 4-10` → `Hình 4-14`)
+## 3. Kịch bản tài khoản Khách hàng
 
-- [ ] **4.1 Kiểm tra Hóa đơn Nước, Nạp Điện thoại & Đặt Dịch vụ TMĐT (`Hình 4-10`):**
-  - Mở **Thanh toán Hóa đơn**: Nhập mã **`PE0100001234`** (`850.000 ₫`) hoặc chuyển sang tab **Tiền nước** nhập **`NU0700005678`** (`240.000 ₫` — SAWACO Nhà Bè).
-  - Mở **Nạp tiền Điện thoại (`PhoneTopupFragment`)**: Nhập SĐT `0902000001`, chọn nhà mạng **Viettel**, chọn mệnh giá **`100.000 ₫`** (có thể hoàn tất OTP để test giao dịch `TOPUP`).
-  - Mở **Đặt vé & Dịch vụ (`ServiceBookingFragment`)**: Chuyển qua lại giữa 4 tab `Chuyến bay`, `Xem phim`, `Khách sạn`, `Mua sắm`; chọn thử *Vé xem phim CGV IMAX (`150.000 ₫`)* số lượng `2` vé (`300.000 ₫`), thanh toán xong chuyển qua tab **Đơn đã đặt** kiểm tra đơn hàng vừa sinh ra.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-10]:** Chụp 3 màn hình *Hóa đơn Điện/Nước*, *Nạp tiền Điện thoại* và *Đặt vé Dịch vụ* để ghép thành *Hình 4-10*.
-- [ ] **4.2 Kiểm tra Trả nợ Khoản vay Thế chấp (`MORTGAGE_PAYMENT`):**
-  - Vào chi tiết **Khoản vay Thế chấp (`3001000001`)**, bấm **Thanh toán kỳ nợ (`6.200.000 ₫`)** → Xác thực 3 lớp → Kiểm tra `outstandingBalance` giảm từ `350.000.000 ₫` xuống `343.800.000 ₫` và `nextDueDate` tự động dời thêm `+1 tháng`!
-- [ ] **4.3 Kiểm tra Lịch sử Giao dịch Đa Bộ lọc & Xuất Sao kê PDF (`TC-16`, `Hình 4-11`):**
-  - Mở **Lịch sử giao dịch (`TransactionHistoryFragment`)**:
-    - Bấm lọc theo Chip **`Tiền vào`**, **`Tiền ra`**, gõ từ khóa tìm kiếm (ví dụ *"ăn trưa"* hoặc *"EVN"*).
-    - Chạm vào một dòng giao dịch bất kỳ để mở lại biên lai chi tiết của giao dịch đó.
-    - Bấm nút **Xuất Sao kê PDF** → Mở tệp PDF vừa tạo kiểm tra bố cục bảng sao kê chuyên nghiệp.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-11]:** Chụp (1) Màn hình Lịch sử giao dịch đang dùng bộ lọc và (2) Tệp Sao kê điện tử PDF mở trên máy.
-- [ ] **4.4 Kiểm tra Trung tâm Thông báo & System Push Notification (`Hình 4-12`):**
-  - Kéo thanh trạng thái Android xuống để xem thông báo biến động số dư của NovaPay, sau đó mở biểu tượng **Chuông** trên Trang chủ vào **Trung tâm Thông báo (`NotificationCenterFragment`)**.
-  - Kiểm tra lọc theo danh mục (`Tất cả`, `Biến động số dư`, `Tiết kiệm`, `Bảo mật`, `eKYC`) và thử bấm **Đánh dấu đã đọc tất cả** (huy hiệu số đỏ trên chuông Trang chủ về `0`).
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-12]:** Chụp (1) Trung tâm Thông báo trong app và (2) Thanh thông báo hệ thống Android có tin biến động số dư.
-- [ ] **4.5 Kiểm tra Hồ sơ cá nhân, Chỉnh Hạn mức & Khóa thẻ khẩn cấp `FROZEN` (`TC-11`, `Hình 4-13`):**
-  - Mở **Hồ sơ cá nhân (`ProfileFragment`)**: Thử cập nhật địa chỉ mới → Bấm Lưu (kiểm chứng `firestore.rules` cho phép sửa đúng các trường liên hệ hợp lệ). Kiểm tra mục **Danh bạ thụ hưởng** (thêm/xóa người nhận).
-  - Mở **Cài đặt Bảo mật (`SecuritySettingsFragment`)**:
-    - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-13]:** Chụp (1) Màn hình Hồ sơ cá nhân và (2) Màn hình Cài đặt Bảo mật.
-    - Thử điều chỉnh **Hạn mức mỗi giao dịch / Hạn mức ngày**, nhập Smart PIN `123456` để lưu.
-    - Bật **Tạm khóa khẩn cấp tài khoản (`FROZEN`)** (nhập PIN `123456`) → Thử ra màn hình Chuyển tiền thực hiện giao dịch → Kiểm tra bị chặn ngay với lỗi tài khoản đang tạm khóa (`ACCOUNT_NOT_ACTIVE`)!
-    - **Lưu ý:** Quay lại `SecuritySettingsFragment` nhập PIN `123456` **Mở khóa lại (`ACTIVE`)** ngay để tiếp tục các bước sau.
-- [ ] **4.6 Kiểm tra Bản đồ Chi nhánh `osmdroid` & Fallback Quận 7 (`TC-14`, `Hình 4-14a`):**
-  - Mở **Chi nhánh & ATM (`BranchMapFragment`)**:
-    - Nếu chạy trên máy ảo mặc định ở Mỹ (`> 100 km` so với TP.HCM) hoặc tắt GPS quá 5 giây: Kiểm tra thông báo tự động định tâm về **Quận 7 (`10.7326, 106.6998` — ĐH Tôn Đức Thắng)**.
-    - Kiểm tra thẻ chi nhánh gắn nhãn **Gần nhất** (*NovaBank PGD Nguyễn Hữu Thọ — Quận 7*) và chạm chọn 1 chi nhánh khác (ví dụ *Chi nhánh Phú Mỹ Hưng* hoặc *ATM Lotte Mart Q7*) để vẽ **tuyến đường đi bộ màu xanh** kèm quãng đường (km) và số phút đi bộ.
-- [ ] **4.7 Kiểm tra Trợ lý ảo AI Chatbot & Điều hướng DeepLink (`TC-15`, `Hình 4-14b`):**
-  - Mở **Trợ lý AI (`ChatbotFragment`)**, gửi tin nhắn:
-    > *"Tháng này tôi thu chi bao nhiêu và số dư hiện tại còn bao nhiêu? Cho tôi nạp tiền điện thoại"*
-  - Kiểm tra Bot trả lời Tiếng Việt chính xác theo số dư thực tế của tài khoản `1001000001` và hiển thị các nút hành động DeepLink bên dưới tin nhắn (ví dụ `[Nạp điện thoại]`, `[Lịch sử tháng]`).
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-14]:** Chụp (1) Màn hình Bản đồ Chi nhánh có đường đi bộ màu xanh và (2) Màn hình AI Chatbot có nút DeepLink để ghép thành *Hình 4-14*.
-  - Bấm vào nút **`[Nạp điện thoại]`** trong khung chat → Kiểm tra ứng dụng điều hướng thẳng tới `PhoneTopupFragment`!
+### 3.1 Đăng nhập, hồ sơ, bảo mật và tài khoản
 
----
+| Ca kiểm thử | Thao tác trên máy A | Kết quả cần thấy |
+| --- | --- | --- |
+| **KH-01 · Đăng nhập và phiên** | Thử sai mật khẩu một lần, sau đó đăng nhập đúng. Thử đăng xuất và vào lại bằng **Đăng nhập nhanh demo**. Trong lượt diễn tập, mở **Quên mật khẩu?** và gửi email cho chính tài khoản demo để kiểm tra luồng gửi thư. | Sai thông tin có thông báo đúng. Đăng nhập đúng mở Trang chủ Khách hàng. Đăng nhập demo dùng thông tin đã lưu trên máy sau lần thiết lập. Nhận được thư đặt lại nếu chạy ca Quên mật khẩu. |
+| **KH-02 · Cá nhân và ảnh đại diện** | Vào **Cá nhân**, xem hồ sơ, sửa số điện thoại hoặc địa chỉ, chọn ảnh mẫu từ thư viện và lưu. Rời màn rồi mở lại. | Thông tin và ảnh đã lưu hiển thị lại. Trình chọn ảnh hoạt động và khi hủy chọn, ảnh hiện tại được giữ. |
+| **KH-03 · PIN, hạn mức và đăng nhập sinh trắc học** | Mở **Cài đặt bảo mật**, thiết lập hoặc kiểm tra PIN giao dịch. Thử chỉnh hạn mức với PIN hợp lệ và trả về mức ban đầu. Nếu thiết bị hỗ trợ, bật đăng nhập sinh trắc học, đăng xuất và thử đăng nhập bằng vân tay. | PIN hợp lệ được chấp nhận, hạn mức cập nhật đúng. Đăng nhập sinh trắc học mở được phiên trên thiết bị đã thiết lập. |
+| **KH-04 · Đổi ảnh eKYC** | Vào **Cài đặt bảo mật → Đổi ảnh eKYC**. Thử PIN sai một lần để kiểm tra camera chưa mở, sau đó dùng PIN đúng. Chụp rõ mặt chính chủ và gửi. Chuyển sang máy B thực hiện `NV-04`, rồi quay lại máy A kiểm tra hồ sơ và thông báo. | Camera chỉ mở sau xác minh PIN. Ảnh khớp được gửi và hồ sơ chuyển **Chờ duyệt**. Sau quyết định của Officer, app phản ánh trạng thái và thông báo tương ứng. Hoàn tất duyệt trước các ca giao dịch cần eKYC. |
+| **KH-05 · Trang chủ và ba loại tài khoản** | Bật/tắt hiển thị số dư; xem biểu đồ thu/chi và mở chi tiết thanh toán, tiết kiệm, khoản vay. Mở QR nhận tiền từ tài khoản thanh toán. | Trang chủ phản ánh dữ liệu hiện hành. Thanh toán có số dư, hạn mức và QR. Tiết kiệm có kỳ hạn, lãi suất và lãi dự kiến. Khoản vay có dư nợ, kỳ trả và ngày đến hạn. |
 
-### GIAI ĐOẠN 5: Cổng Quản trị Nhân viên Ngân hàng (`OFFICER`) & Đồng bộ Thời gian thực 2 Thiết bị (`Hình 4-15`, `Hình 4-16`, `Hình 4-18`)
+### 3.2 Chuyển tiền, nạp/rút và tiết kiệm
 
-*(Trên Máy 2, đăng nhập tài khoản **Officer Trần Minh Quân** — `SEED_OFFICER_EMAIL` / `NovaPay@Officer2026`)*
+| Ca kiểm thử | Thao tác trên máy A | Kết quả cần thấy |
+| --- | --- | --- |
+| **KH-06 · Quét QR và chuyển nội bộ** | Mở **Chuyển tiền → Quét QR**, quét mã `1001000002` đã chuẩn bị. Xác nhận người nhận, nhập `100.000 ₫` nếu QR chưa điền, ghi chú `Demo QR NovaPay`. Nhập đúng OTP email và lưu người nhận nếu có tùy chọn. | App tự điền đúng tài khoản, tra đúng tên. Sau OTP, số dư nguồn giảm đúng và có biên lai, lịch sử tiền ra. Mở lại danh bạ để kiểm tra người nhận được lưu nếu đã chọn. |
+| **KH-07 · Chuyển liên ngân hàng** | Chọn Vietcombank, nhập số tài khoản và tên ở bảng chuẩn bị, dùng `150.000 ₫`, xác nhận bằng OTP. Thử chọn lại người nhận từ danh bạ trong một lượt khác. | Hiển thị đúng thông tin người nhận, giao dịch mô phỏng có mã biên lai và có bản ghi tiền ra. |
+| **KH-08 · Giao dịch giá trị cao** | Chuyển nội bộ `6.000.000 ₫` đến `1001000002`. Làm FaceCheck bằng mặt chính chủ, xác thực sinh trắc học trên thiết bị theo màn hình, sau đó nhập OTP email và **PIN giao dịch**. | Quy trình từng bước hiển thị rõ. Giao dịch hoàn tất sau khi FaceCheck và các bước xác nhận hợp lệ. Số dư và biên lai khớp, nhật ký hậu kiểm có bản ghi nếu giao dịch được gắn cờ. |
+| **KH-09 · Nạp tiền Stripe** | Mở **Nạp/Rút tiền → Nạp trực tuyến**, chọn tài khoản nhận tiền, nhập `200.000 ₫`, xác minh OTP rồi dùng thẻ test thành công trong `1.4`. Trong buổi kiểm thử đầy đủ, thử thêm một lượt bằng thẻ test từ chối. | Khi đang nhập thẻ, số dư chưa tăng. Thanh toán thành công cộng đúng một lần và tạo tiền vào, biên lai, thông báo. Lượt thẻ từ chối giữ nguyên số dư. |
+| **KH-10 · Rút tiền** | Chọn **Rút tiền**, nhập `100.000 ₫` từ `1001000001` và xác nhận OTP. | Số dư giảm đúng theo giá trị và phí hiển thị nếu có. Biên lai và lịch sử ghi một khoản tiền ra. |
+| **KH-11 · Mở và tất toán tiết kiệm** | Mở sổ `5.000.000 ₫`, 6 tháng. Kiểm tra dự tính lãi, nhập PIN nếu hồ sơ đã thiết lập và nhập OTP email. Mở sổ vừa tạo, xem dự tính tất toán trước hạn và xác nhận bằng PIN nếu được yêu cầu cùng một **OTP mới**. | Trước mỗi lần nhập OTP hợp lệ, số dư chưa đổi. Mở thành công tạo sổ mới và trừ tiền gốc. Tất toán thành công hoàn tiền theo dự tính, chuyển sổ sang đã đóng và có thông báo. |
+| **KH-12 · Trả khoản vay** | Mở khoản vay `3001000001`, chọn thanh toán kỳ trả từ tài khoản thanh toán, xem số tiền rồi hoàn tất các bước xác nhận. Nếu số tiền thực trả vượt `5.000.000 ₫`, thực hiện quy trình `KH-08`. | Dư nợ, lịch hoặc trạng thái kỳ trả cập nhật theo biên lai và có giao dịch tương ứng trong lịch sử. |
 
-- [ ] **5.1 Kiểm tra Phân quyền cứng Role Guard (`TC-01`) & Dashboard Kiểm toán (`Hình 4-15`):**
-  - Xác nhận giao diện của `OFFICER` hoàn toàn tách biệt với `CUSTOMER` (không có thanh điều hướng chuyển tiền/tiết kiệm cá nhân). Nếu thử chạy lệnh `adb shell am start -W -a android.intent.action.VIEW -d "novapay://transfer" com.novabank.novapay`, `MainActivity` chặn ngay và giữ nguyên tại Dashboard của Officer (`TC-01`).
-  - Quan sát **Dashboard Nhân viên (`OfficerDashboardFragment`)**: Kiểm tra các con số KPI tổng khách hàng, giao dịch hôm nay và cuộn xem danh sách **Nhật ký kiểm toán (`audit_logs`)**.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-15]:** Chụp màn hình Dashboard của Nhân viên Ngân hàng kèm danh sách `audit_logs`.
-- [ ] **5.2 Kiểm tra Mở tài khoản Khách hàng mới tại quầy & Quản lý Khách hàng (`Hình 4-16`):**
-  - Vào **Quản lý khách hàng (`CustomerManagementFragment`)** → bấm nút **Tạo khách hàng mới (`CreateCustomerFragment`)**:
-    - Nhập thông tin khách hàng mẫu mới (Họ tên, Email chưa tồn tại, SĐT `0909123456`, CCCD 12 số `079204009999`, Ngày sinh `2003-09-02`, Địa chỉ, Mật khẩu khởi tạo `NovaPay@2026`).
-    - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-16]:** Chụp (1) Danh sách Quản lý khách hàng và (2) Biểu mẫu Tạo khách hàng mới tại quầy để ghép thành *Hình 4-16*.
-    - Bấm **Tạo hồ sơ** → Kiểm tra khách hàng mới xuất hiện trong danh sách kèm tài khoản `CHECKING` 10 chữ số tự động khởi tạo và 1 bản ghi mới `CREATE_CUSTOMER` trong `audit_logs`.
-- [ ] **5.3 Màn đối chiếu Song song 1 — Cập nhật Lãi suất Động Thời gian thực (`TC-12`, `Hình 4-18`):**
-  - **Trên Máy 1 (`CUSTOMER` Nguyễn Phan Nhân):** Mở sẵn màn hình **Chi tiết Sổ tiết kiệm `2001000001`** (gốc `100.000.000 ₫`, kỳ hạn `12 tháng`, lãi hiện tại `6,0%/năm` → Lãi dự kiến hàng tháng đang hiển thị **`500.000 ₫`**).
-  - **Trên Máy 2 (`OFFICER` Trần Minh Quân):** Mở **Quản lý Biểu lãi suất (`InterestRateManagementFragment`)**.
-  - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-18]:** Chụp màn hình Quản lý Biểu lãi suất tiết kiệm của Officer.
-  - Chọn kỳ hạn **`12 tháng`**, sửa lãi suất năm từ `6.0` thành **`6.6`** (`%/năm`) → bấm **Cập nhật lãi suất**:
-    - Quan sát mắt thường trên **Máy 1** (không chạm tay vào Máy 1): Con số *Tiền lãi dự kiến hàng tháng* tự động nhảy tức thì từ **`500.000 ₫`** lên **`550.000 ₫`**!
-  - *(Sau khi test xong có thể chỉnh lại về `6.0%` nếu muốn giữ nguyên số liệu gốc).*
+### 3.3 Tiện ích, lịch sử, bản đồ và chatbot
 
----
+| Ca kiểm thử | Thao tác trên máy A | Kết quả cần thấy |
+| --- | --- | --- |
+| **KH-13 · Hóa đơn điện và nước** | Vào **Thanh toán hóa đơn**. Tra `PE0100001234` ở Tiền điện rồi tra `NU0700005678` ở Tiền nước. Đối chiếu nhà cung cấp và số tiền, thanh toán từng khoản bằng OTP. Tra lại sau mỗi lần. | Hóa đơn trả thành công, khoản đã trả biến mất khỏi danh sách chưa thanh toán. Có biên lai và tiền ra tương ứng. |
+| **KH-14 · Nạp điện thoại và đặt dịch vụ** | Nạp `100.000 ₫` cho `0902000001`, Viettel. Mở các tab Chuyến bay, Xem phim, Khách sạn, Mua sắm. Chọn 2 vé CGV IMAX và xác nhận thanh toán. Mở **Đơn đã đặt**. | Nạp điện thoại có biên lai. Danh mục tải đúng nhóm. Đơn xem phim có số lượng 2 và tổng tiền `300.000 ₫` theo giá seed. |
+| **KH-15 · Lịch sử, sao kê, biên lai và thông báo** | Mở Lịch sử. Thử **Tất cả → Tiền vào → Tiền ra**, chọn một tài khoản, thử khoảng ngày và tìm theo ghi chú hoặc mã giao dịch. Chạm giao dịch, thử lưu/chia sẻ biên lai PNG hoặc PDF theo tùy chọn. Xuất sao kê PDF. Mở chuông, đánh dấu đã đọc và chạm thông báo giao dịch. | Nạp Stripe xuất hiện ở Tiền vào, chuyển/rút ở Tiền ra, các bộ lọc và tổng tiền khớp danh sách. PDF khớp khoảng ngày và tài khoản đang xem. Thông báo đúng loại, mở được màn liên quan khi có liên kết. |
+| **KH-16 · Bản đồ chi nhánh và Google Maps** | Mở **Chi nhánh & ATM** với GPS. Quan sát vị trí và điểm gợi ý, chọn một điểm khác trên bản đồ. Bấm **Chỉ đường bằng Google Maps**. Thử lại khi tắt vị trí hoặc ở ngoài khu vực có chi nhánh trong buổi diễn tập. | Có tuyến đi bộ và thời lượng khi dịch vụ trả tuyến. Google Maps hoặc trình duyệt mở đúng đích. Khi có GPS hợp lệ ngoài khu vực, app giữ vị trí thật và báo thiếu điểm gần. Khi không lấy được GPS, app có thể dùng vị trí mặc định được ghi nhãn. |
+| **KH-17 · Trợ lý AI** | Gửi lần lượt ba câu hỏi từ bảng chuẩn bị. Nhấn nút dưới câu trả lời để mở Lịch sử tháng, Thanh toán hóa đơn hoặc Nạp điện thoại. | Trả lời tiếng Việt, nút mở đúng chức năng, số liệu hỏi đáp khớp dữ liệu đang xem khi câu hỏi có yêu cầu số liệu. Ghi nhận trường hợp chatbot dùng câu trả lời dự phòng nếu dịch vụ AI tạm lỗi. |
+| **KH-18 · Tạm khóa tài khoản thanh toán** | Trong Cài đặt bảo mật, chọn tạm khóa tài khoản thanh toán. Thử bắt đầu chuyển tiền, sau đó mở lại bằng PIN và kiểm tra giao dịch được phép tiếp tục. | Tài khoản thanh toán bị chặn giao dịch trong lúc tạm khóa, nhưng phiên Khách hàng vẫn mở được. Sau khi mở lại, tài khoản hoạt động. Ca này kiểm tra `FROZEN` của tài khoản thanh toán, còn `NV-05` kiểm tra `LOCKED` của hồ sơ đăng nhập. |
 
-### GIAI ĐOẠN 6: Màn Kết Thúc Đỉnh Cao — Cưỡng Bức Khóa Tài Khoản Thời Gian Thực (`TC-13`)
+## 4. Ca kiểm thử biên nên chạy khi diễn tập
 
-*(Luôn để bước này ở **cuối cùng** của buổi test hoặc cuối video demo để tạo hiệu ứng ấn tượng nhất!)*
+| Ca | Thao tác | Kết quả cần thấy |
+| --- | --- | --- |
+| **B-01 · Dữ liệu chuyển tiền sai** | Chọn tài khoản nhận trùng tài khoản nguồn, nhập số tài khoản không tồn tại hoặc số tiền vượt hạn mức. | Hiện lỗi phù hợp, số dư giữ nguyên. |
+| **B-02 · OTP sai hoặc hết hạn** | Ở một giao dịch nhỏ, nhập một OTP sai, kiểm tra lỗi rồi dùng mã đúng. Ở lượt khác đợi OTP hết hạn và yêu cầu gửi lại. | OTP sai/hết hạn bị từ chối. Sau khi nhận mã mới có thể tiếp tục nếu phiên còn đủ điều kiện. |
+| **B-03 · Hủy trước khi thanh toán** | Hủy Stripe PaymentSheet hoặc thoát trước bước xác nhận OTP. | Số dư giữ nguyên và lịch sử không có giao dịch thành công từ lượt đã hủy. |
+| **B-04 · Lịch sử rỗng hoặc lỗi tải** | Chọn khoảng không có giao dịch. Trong lượt khác, ngắt mạng trong lúc đổi phạm vi rồi kết nối lại và thử lại. | Hiện trạng thái rỗng hoặc lỗi phù hợp với phản hồi thực tế. Khi dữ liệu tải lỗi, app không dùng kết quả thiếu để xuất sao kê. |
+| **B-05 · Quyền bị từ chối** | Từ chối quyền camera, vị trí hoặc thông báo, sau đó cấp lại từng quyền cần dùng. | Màn yêu cầu quyền hoặc báo trạng thái phù hợp, app vẫn mở được. Thử lại chức năng sau khi cấp quyền. |
+| **B-06 · Sinh trắc học, PIN và phiên** | Khi đủ thiết bị, thử hủy sinh trắc học, nhập một PIN sai và kiểm tra lại sau khi đăng nhập đúng. Nếu cần minh chứng tính năng đổi mật khẩu trong app, thực hiện ở buổi test riêng rồi cập nhật lại tài liệu và thông tin đã lưu trên thiết bị. | Hủy hoặc nhập sai khiến thao tác nhạy cảm dừng đúng bước. Sau xác thực hợp lệ, thao tác tiếp tục đúng luồng. |
+| **B-07 · Định danh lần đầu** | Trong môi trường diễn tập, nếu tài khoản Khách hàng được chọn từ đầu là hồ sơ mới, vào **Cá nhân → Định danh eKYC**, chụp ảnh và gửi. Officer dùng máy B duyệt. | Hồ sơ đi từ chưa xác minh tới chờ duyệt rồi đã xác minh. Khi dùng tài khoản chính đã `VERIFIED`, ghi ca này là không áp dụng và chạy `KH-04`. |
 
-- [ ] **6.1 Khóa khẩn cấp tài khoản khách hàng đang trực tuyến (`Realtime Force Logout`):**
-  - **Máy 1 (`CUSTOMER` Nguyễn Phan Nhân):** Đang mở bình thường ở Trang chủ.
-  - **Máy 2 (`OFFICER` Trần Minh Quân):** Vào **Quản lý khách hàng**, tìm dòng **Nguyễn Phan Nhân**, bấm nút **Khóa tài khoản (`LOCKED`)** → Xác nhận.
-  - **Kết quả kỳ vọng tức thì (< 1 giây):**
-    1. **Máy 1** lập tức bị cưỡng bức đăng xuất (`SessionManager.forceLogoutDueToLock()`), tự động văng về màn hình **Đăng nhập** kèm thông báo tài khoản đã bị khóa bởi ngân hàng!
-    2. Thử nhập lại mật khẩu của `SEED_MEMBER_1_EMAIL` để đăng nhập lại → Bị từ chối hoàn toàn (do Firebase Auth đã đặt `disabled: true` và thu hồi Refresh Token).
-    3. Trên **Máy 2**, vào Dashboard kiểm tra `audit_logs` đã ghi nhận hành động `UPDATE_CUSTOMER` (`status: "LOCKED"`).
-- [ ] **6.2 Mở khóa khôi phục lại trạng thái sạch sau khi kết thúc test/quay:**
-  - Trên **Máy 2 (`OFFICER`)**, bấm **Mở khóa (`ACTIVE`)** lại cho **Nguyễn Phan Nhân** → Xác nhận Máy 1 đăng nhập lại bình thường 100%!
 
----
+## 5. Thứ tự trình diễn gợi ý trong 9–10 phút
 
-## PHẦN 4. KỊCH BẢN BẤM MÁY QUAY VIDEO DEMO (TIMELINE 9 PHÚT + LỜI THOẠI GỢI Ý)
+Chạy **một đường thành công ngắn** cho mỗi nhóm chính khi quay. Dùng toàn bộ bảng ca kiểm thử khi diễn tập hoặc khi giảng viên hỏi sâu. Các bước phụ thuộc Officer dùng máy B trong thời gian ngắn, rồi chuyển về máy A.
 
-> **Bố cục khung hình quay video đẹp nhất (OBS Studio trên PC):**
-> - Chia màn hình ngang `1920 × 1080`: **Bên trái** đặt cửa sổ Máy 1 (`CUSTOMER`), **Bên phải** đặt cửa sổ Máy 2 (`OFFICER` / `CUSTOMER 2`) hoặc trình duyệt mở sẵn hộp thư **Gmail** khi tới cảnh nhận OTP.
+| Thời lượng | Màn hình | Nội dung |
+| --- | --- | --- |
+| 0:00–0:50 | B rồi A | Cho thấy hai vai trò, dashboard và trang chủ. Trên B mở nhanh quản lý khách hàng hoặc biểu lãi suất và nhật ký. |
+| 0:50–2:00 | A → B → A | Mở chi tiết các tài khoản, đổi ảnh đại diện, gửi ảnh eKYC mới bằng PIN và cho Officer duyệt. |
+| 2:00–3:30 | A | Quét QR trên màn hình đã chuẩn bị, xác nhận OTP, mở biên lai. Minh họa bước FaceCheck và PIN giao dịch giá trị cao nếu thời gian cho phép. |
+| 3:30–5:00 | A | Nạp Stripe Test và đối chiếu tiền vào. Mở sổ tiết kiệm với OTP. |
+| 5:00–6:40 | A | Thanh toán một hóa đơn, lướt nạp điện thoại, đặt dịch vụ và chi tiết kỳ trả nợ. |
+| 6:40–8:20 | A | Lọc Tiền vào/Tiền ra, xem sao kê, mở thông báo, chỉ đường và nhấn nút điều hướng của chatbot. |
+| 8:20–10:00 | A + B | Officer mở chi tiết audit log, khóa Khách hàng để thấy thông báo trên máy A, rồi mở khóa và xác nhận đăng nhập lại. |
 
-| Thời lượng | Phân cảnh & Thiết bị | Thao tác bấm trên màn hình | Lời thuyết minh gợi ý (*Voiceover*) |
-| :---: | :--- | :--- | :--- |
-| **00:00 – 01:30**<br>*(Mở đầu & Tài khoản)* | **Cảnh 1 — Tổng quan & 3 loại tài khoản**<br>*(Máy 1: Nguyễn Phan Nhân)* | • Đăng nhập nhanh bằng vân tay từ màn hình Login.<br>• Bấm ẩn/hiện tổng tài sản, chỉ vào biểu đồ cột Thu/Chi tháng.<br>• Chạm mở nhanh 3 tài khoản: `Checking` (hiện QR cá nhân), `Saving` (`100M`, lãi `500.000 ₫`/tháng) và `Mortgage` (`350M`). | *"Xin chào Thầy/Cô, nhóm em xin trình bày hệ thống Ngân hàng số NovaPay viết 100% bằng Java 17 theo chuẩn Clean Architecture + MVVM kết hợp Backend Node.js/TypeScript trên Render và Cloud Firestore. Sau khi đăng nhập bằng sinh trắc học bảo vệ qua Android Keystore, trang chủ hiển thị thời gian thực biểu đồ thu/chi tháng và định tuyến tự động sang 3 loại tài khoản: Thanh toán kèm QR cá nhân tự mã hóa chuẩn ISO 18004, Tiết kiệm và Vay thế chấp."* |
-| **01:30 – 03:00**<br>*(Tiết kiệm & Bảo mật PIN)* | **Cảnh 2 — Mở & Tất toán Sổ tiết kiệm trực tuyến**<br>*(Máy 1)* | • Vào `Mở sổ tiết kiệm`, chọn kỳ hạn `6 tháng`, nhập `5.000.000 ₫`, nhập Smart PIN `123456` để mở sổ.<br>• Mở sổ vừa tạo, bấm `Tất toán` để cho xem bảng tính lãi trước hạn bằng số nguyên `long`. | *"Mọi giá trị tiền tệ trên NovaPay đều dùng kiểu số nguyên 64-bit `long` để triệt tiêu sai số dấu phẩy động. Khi mở hoặc tất toán sổ tiết kiệm trực tuyến, Backend kiểm tra mã băm Smart PIN HMAC-SHA256 chống lỗi tranh chấp TOCTOU ngay bên trong giao dịch nguyên tử Firestore Transaction."* |
-| **03:00 – 05:30**<br>*(Chuyển tiền, 3 Lớp `> 5M` & Stripe)* | **Cảnh 3 — Giao dịch, FaceCheck AI & Stripe**<br>*(Máy 1 + Gmail + Máy 2)* | • Chuyển `500.000 ₫` sang `1001000002` (hiện tên *Nguyễn Thành Đạt*), nhập OTP Gmail → chỉ vào **System Push Notification** nổi trên cả 2 máy & xuất Biên lai PDF.<br>• Tra cứu hóa đơn điện `PE0100009999` (`6.200.000 ₫`) → Thử mặt người khác bị báo đỏ `403 FACE_MISMATCH` → Đưa đúng mặt chủ TK (`>= 0.80`) → Vân tay → OTP Gmail → Thành công.<br>• Nạp `200.000 ₫` qua thẻ `4242...` trên `Stripe PaymentSheet`. | *"Với giao dịch từ 5 triệu trở xuống, hệ thống xác thực OTP Email 180 giây qua Brevo và phát thông báo biến động 2 chiều ngay trong cùng Transaction. Đặc biệt với hóa đơn 6,2 triệu vượt ngưỡng 5 triệu, NovaPay kích hoạt bảo mật 3 lớp: kiểm tra thực thể sống ML Kit tại biên, đối chiếu khuôn mặt eKYC qua Gemini theo nguyên tắc Zero-False-Acceptance — từ chối ngay người lạ và chỉ phát hành OTP khi khớp chính chủ, kết hợp vân tay thiết bị. Ngoài ra hệ thống tích hợp cổng quốc tế Stripe PaymentSheet với cơ chế chốt thanh toán Idempotent chống cộng tiền hai lần."* |
-| **05:30 – 07:15**<br>*(Sao kê, Bản đồ & AI Chatbot)* | **Cảnh 4 — Sao kê PDF, Khóa thẻ, Bản đồ & AI**<br>*(Máy 1)* | • Vào `Lịch sử giao dịch`, lọc `Tiền ra` và bấm `Xuất Sao kê PDF`.<br>• Mở `Chi nhánh & ATM`, chỉ nhãn *Gần nhất* tại Quận 7 và đường đi bộ màu xanh.<br>• Mở `Trợ lý AI`, hỏi thu/chi tháng & bấm nút `[Nạp điện thoại]` nhảy sang màn hình nạp thẻ. | *"Người dùng có thể lọc sao kê đa chiều và xuất tệp PDF trực tiếp. Phân hệ Bản đồ osmdroid tính khoảng cách cầu Haversine tìm chi nhánh gần nhất, vẽ lộ trình đi bộ qua OpenRouteService và tự động định tâm về Quận 7 nếu mất GPS. Trợ lý ảo AI nắm bắt đúng số dư thực tế của khách hàng và trả về các nút DeepLink đã kiểm duyệt Whitelist để điều hướng tức thì."* |
-| **07:15 – 09:00**<br>*(Officer & Đồng bộ Realtime)* | **Cảnh 5 — Bank Officer, Lãi suất Động & Cưỡng bức Khóa TK**<br>*(Máy 1 & Máy 2 đặt song song)* | • Trên Máy 2 (`Officer`): Mở Dashboard & `audit_logs`, duyệt nhanh 1 hồ sơ eKYC `PENDING`.<br>• **Song song 1:** Máy 1 mở sổ 12T (`500.000 ₫`/tháng); Máy 2 đổi lãi 12T từ `6.0%` → `6.6%` → Máy 1 tự nhảy lên `550.000 ₫`/tháng.<br>• **Song song 2 (Kết thúc):** Máy 2 bấm **Khóa TK** Nguyễn Phan Nhân → Máy 1 tự văng ra màn hình Login ngay lập tức! | *"Cuối cùng là cổng quản trị Nhân viên Ngân hàng lưu vết kiểm toán bất biến `audit_logs`. Nhờ kiến trúc Hybrid Cloud kết hợp `SnapshotListener`, ngay khi Nhân viên điều chỉnh lãi suất kỳ hạn 12 tháng lên 6,6%, tiền lãi dự kiến trên máy khách hàng lập tức nhảy từ 500 nghìn lên 550 nghìn đồng. Và khi Nhân viên bấm Khóa khẩn cấp tài khoản nghi vấn, máy chủ thu hồi toàn bộ Refresh Token đồng thời ép thiết bị khách hàng đăng xuất tức thì trong chưa đầy 1 giây. Nhóm em xin cảm ơn Thầy/Cô đã theo dõi!"* |
+### Minh chứng nên chụp
 
----
+- **Officer** — Dashboard, tạo/sửa hồ sơ, duyệt đúng ảnh eKYC, cập nhật lãi suất và chi tiết nhật ký.
+- **Khách hàng** — Trang chủ và ba loại tài khoản, PIN/OTP tiết kiệm, QR, biên lai, Stripe Test, tiện ích, danh sách Tiền vào/Tiền ra, PDF, bản đồ và chatbot.
+- **Hai máy** — Màn Officer khóa tài khoản và thông báo đăng nhập bị khóa trên máy A. Dừng hoặc che hình lúc nhập mật khẩu, OTP, PIN và lúc chuyển qua hộp thư.
 
-## PHẦN 5. XỬ LÝ NHANH CÁC TÌNH HUỐNG THƯỜNG GẶP KHI TEST / QUAY VIDEO
+## 6. Xử lý nhanh khi demo bị gián đoạn
 
-1. **Báo lỗi `EKYC_FACE_NOT_FOUND` khi test giao dịch `> 5.000.000 ₫`:**
-   - *Nguyên nhân:* Tài khoản đang giữ ảnh placeholder 1x1 mặc định từ `seed.ts`, chưa có ảnh khuôn mặt thật.
-   - *Cách xử lý (30 giây):* Vào `Hồ sơ → Định danh eKYC` chụp mặt thật → Đăng nhập tài khoản Officer bấm **Phê duyệt** (lần sau chạy lại `npm run seed` ảnh thật này vẫn được giữ nguyên tự động, không cần chụp lại).
-2. **Không thấy thông báo nổi (*Heads-up Push*) trên Android 13/14/15:**
-   - *Cách xử lý:* Nhấn giữ biểu tượng app **NovaPay → App info → Notifications** → bật **Allow notifications** (và tắt chế độ *Do Not Disturb* trên thanh trạng thái máy ảo).
-3. **Hóa đơn `PE0100009999` báo đã thanh toán (`PAID`) từ lần test nháp trước nên không bấm thanh toán lại được khi quay chính thức:**
-   - *Cách xử lý:* Chạy `cd server ; npm run seed` trước khi bấm máy quay chính thức — toàn bộ hóa đơn `PE0100009999` (`6.200.000 ₫`) và `PE0100001234` (`850.000 ₫`) sẽ quay về trạng thái `UNPAID` mới tinh trong khi ảnh khuôn mặt eKYC thật của bạn vẫn được giữ nguyên!
-4. **Không nhận được Email OTP trong hộp thư đến:**
-   - *Cách xử lý:* Kiểm tra mục **Tất cả thư / Thư rác (Spam) / Quảng cáo** trong Gmail ở lần gửi đầu tiên và bấm *"Báo không phải thư rác"* để các email tiếp theo vào thẳng Hộp thư chính trong 1–2 giây.
+| Hiện tượng | Kiểm tra theo thứ tự |
+| --- | --- |
+| Backend tải chậm hoặc API báo `404` | Mở lại `/health`, xem Logs và phiên bản Live của Render, đối chiếu URL backend trong APK. Kiểm tra bản đã deploy có các API tiết kiệm và eKYC hiện hành. |
+| Gmail chưa nhận OTP | Kiểm tra email đúng tài khoản, hộp thư Spam và thời hạn mã. Xem log gửi của backend, đợi đến khi nút gửi lại dùng được rồi nhập mã mới nhất. |
+| Quét QR không điền đúng | Mở mã ở chế độ văn bản, đối chiếu số `1001000002`, tăng sáng màn hình QR và đặt mã đủ xa để camera lấy nét. |
+| Hóa đơn tra không ra | Kiểm tra tab điện/nước, mã khách hàng và trạng thái khoản đã trả. Dùng mã chưa trả đã chuẩn bị cho buổi demo. |
+| Stripe không mở hoặc nạp chưa cập nhật | Kiểm tra OTP, Stripe Test mode và khóa APK/backend thuộc cùng môi trường. Xem trạng thái giao dịch ở lịch sử và Stripe trước khi tạo lượt nạp khác. |
+| FaceCheck báo thiếu ảnh hoặc không khớp | Kiểm tra ảnh gốc đã được Officer duyệt, người thực hiện và ánh sáng. Nếu API AI tạm lỗi, ghi nhận kết quả và tiếp tục ca khác trước. |
+| Bản đồ không vẽ được tuyến | Kiểm tra quyền vị trí, kết nối, tọa độ và cấu hình OpenRouteService. Dùng nút Google Maps để mở đúng điểm cần đến. |
+| Khách hàng không đăng nhập lại được sau ca khóa | Mở khóa từ máy Officer, làm mới danh sách và thử lại bằng thông tin demo hiện hành trên máy A. |
+
+**Sau buổi demo** — Mở khóa hồ sơ và tài khoản thanh toán nếu có thử khóa. Khôi phục lãi suất và hạn mức đã ghi ban đầu. Lưu các mã giao dịch, ảnh minh chứng và kết quả từng ca theo trạng thái **Đạt / Chưa đạt / Chưa chạy**.
