@@ -6,7 +6,7 @@
 [![Hosting](https://img.shields.io/badge/Deployed-Render%20HTTPS%20%7C%20%2Fhealth-46E3B7?logo=render&logoColor=black)](server/src/index.ts)
 [![Payments](https://img.shields.io/badge/Payments-Stripe%20PaymentSheet-635BFF?logo=stripe&logoColor=white)](server/src/routes/payments.ts)
 [![AI](https://img.shields.io/badge/AI%20Assistant-Google%20Gemini%202.5%20Flash-4285F4?logo=google&logoColor=white)](server/src/services/chatbot.ts)
-[![Tests](https://img.shields.io/badge/Automated%20Tests-156%20Passing%20(95%20JUnit%20%2B%2061%20Server)-2563EB)](docs/report/05_TECH_STACK_AND_IMPLEMENTATION.md)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-167%20Passing%20(101%20JUnit%20%2B%2066%20Server)-2563EB)](#63-kh%E1%BB%9Fi-ch%E1%BA%A1y-h%E1%BB%87-th%E1%BB%91ng--ki%E1%BB%83m-th%E1%BB%AD-android)
 
 > **Mục lục nhanh:** [1. Tổng quan Sản phẩm](#1-tổng-quan-sản-phẩm-product-overview) • [2. Hệ sinh thái Tính năng](#2-hệ-sinh-thái-tính-năng-core-features) • [3. Bảo mật Đa lớp](#3-cơ-chế-bảo-mật-đa-lớp-multi-layer-security) • [4. Kiến trúc Hybrid Cloud](#4-kiến-trúc-hệ-thống--ngăn-xếp-công-nghệ-architecture--tech-stack) • [5. Trải nghiệm Nhanh & Tài khoản](#5-trải-nghiệm-nhanh--danh-sách-4-tài-khoản-chính-thức) • [6. Hướng dẫn Cài đặt Mã nguồn](#6-hướng-dẫn-cài-đặt--vận-hành-từ-mã-nguồn-developer-setup) • [7. Cấu trúc Thư mục & Báo cáo](#7-cấu-trúc-thư-mục--tài-liệu-kỹ-thuật) • [8. Xử lý Sự cố](#8-xử-lý-sự-cố-thường-gặp-troubleshooting) • [9. Đội ngũ Phát triển](#9-đội-ngũ-phát-triển-development-team)
 
@@ -88,7 +88,7 @@ NovaPay vận hành trên kiến trúc **Hybrid Cloud** kết hợp **Clean Arch
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────────┐
-│               ANDROID NATIVE CLIENT (100% Java 17 | 350 Classes)          │
+│               ANDROID NATIVE CLIENT (100% Java 17 | 359 Files)            │
 │  Presentation : MVVM + Material 3 + ViewBinding + Navigation (novapay://) │
 │  Domain       : Pure Java 17 Models (long VND, Instant), Repos, UseCases  │
 │  Data         : Firestore SnapshotListeners + Retrofit 2 + Hilt Modules   │
@@ -100,7 +100,7 @@ NovaPay vận hành trên kiến trúc **Hybrid Cloud** kết hợp **Clean Arch
 ┌────────────────────────────────┐        ┌─────────────────────────────────┐
 │   FIREBASE AUTH & FIRESTORE    │        │  BACKEND API (Node.js 20 + TS)  │
 │  - Custom Claims (role)        │◄──────►│  Triển khai: Render (HTTPS)     │
-│  - 15 Collections + 3 Subcolls │ Admin  │  ACID runTransaction + Limiter  │
+│  - 15 Collections + 5 Subcolls │ Admin  │  ACID runTransaction + Limiter  │
 │  - 5 Composite Indexes         │  SDK   │  Health Check: GET /health      │
 └────────────────────────────────┘        └─────┬──────────┬──────────┬─────┘
                                                 │          │          │
@@ -109,11 +109,11 @@ NovaPay vận hành trên kiến trúc **Hybrid Cloud** kết hợp **Clean Arch
                                            (Payments)   (2FA OTP)  (AI/eKYC)
 ```
 
-### Tóm tắt công nghệ cốt lõi (Xem chi tiết từng phiên bản tại [`05_TECH_STACK_AND_IMPLEMENTATION.md`](docs/report/05_TECH_STACK_AND_IMPLEMENTATION.md))
+### Tóm tắt công nghệ cốt lõi (Xem chi tiết từng phiên bản tại [`gradle/libs.versions.toml`](gradle/libs.versions.toml) & [`BaoCao_NovaPay.docx`](BaoCao_NovaPay.docx))
 
 - **Android Native (`app/`):** **100% Java 17** (`minSdk = 26`, `targetSdk = 35`, `compileSdk = 35`, AGP `9.5.1`, Gradle `9.6.0`), **XML Layouts + ViewBinding**, **Material Design 3 (`1.12.0`)**, **Dagger Hilt (`2.60.1`)** tách 2 Qualifiers `@BackendRetrofit` và `@OpenRouteRetrofit`, **Jetpack Navigation (`2.8.9`)** (Single-Activity + 3 sub-graphs + DeepLinks `novapay://`), **Retrofit 2 & Gson (`2.11.0`)**, **OkHttp (`4.12.0`)**, **RxJava 3 (`3.1.10`) & RxAndroid (`3.0.2`)**, **Firebase BOM (`33.16.0`)**, **CameraX (`1.4.2`)**, **ML Kit Face Detection (`16.1.7`) & Barcode Scanning (`17.3.0`)**, **AndroidX Biometric (`1.1.0`)**, **Stripe Android SDK (`21.17.0`)**, **osmdroid (`6.1.20`)**, **MPAndroidChart (`v3.1.0`)**. Toàn bộ tiền tệ dùng kiểu số nguyên 64-bit **`long` (VNĐ)**.
 - **Backend Server (`server/`):** **Node.js `>= 20.0.0`**, **TypeScript (`^5.7.3`)**, **Express (`^4.21.2`)**, **Helmet (`^8.0.0`)**, **CORS (`^2.8.5`)**, **Firebase Admin SDK (`^13.1.0`)**, **Stripe Node SDK (`^17.7.0`)**, **Brevo Transactional HTTPS API** (cổng `443`), **Google Gemini `2.5 Flash` REST API** và **`node:crypto`** (`SHA-256`, `HMAC-SHA256`, `timingSafeEqual`). Mọi khóa bí mật chỉ lưu trên biến môi trường máy chủ, tuyệt đối không nhúng vào APK.
-- **Triển khai Đám mây & Kiểm thử:** Backend vận hành trực tuyến qua **HTTPS trên Render** (kèm endpoint **`GET /health`** chống ngủ đông); hệ thống đạt **156/156 bài kiểm thử tự động xanh sạch** (**`95`** Android JUnit 4 tests + **`61`** Backend `node:test` integration/unit tests).
+- **Triển khai Đám mây & Kiểm thử:** Backend vận hành trực tuyến qua **HTTPS trên Render** (kèm endpoint **`GET /health`** chống ngủ đông); hệ thống đạt **167/167 bài kiểm thử tự động xanh sạch** (**`101`** Android JUnit 4 tests + **`66`** Backend `node:test` integration/unit tests).
 
 ---
 
@@ -236,7 +236,7 @@ cd server
 # 1. Cài đặt dependencies
 npm install
 
-# 2. Biên dịch TypeScript & chạy toàn bộ 61 bài kiểm thử tự động
+# 2. Biên dịch TypeScript & chạy toàn bộ 66 bài kiểm thử tự động
 npm run build
 npm test
 
@@ -266,7 +266,7 @@ npm run seed
     # Biên dịch APK Debug (xuất ra tại app/build/outputs/apk/debug/app-debug.apk)
     .\gradlew.bat assembleDebug
 
-    # Chạy toàn bộ 95 bài kiểm thử đơn vị JUnit 4 trên JVM
+    # Chạy toàn bộ 101 bài kiểm thử đơn vị JUnit 4 trên JVM
     .\gradlew.bat testDebugUnitTest
     ```
 
@@ -276,41 +276,36 @@ npm run seed
 
 ```text
 NovaPay/
-├── app/                                # Ứng dụng Android Native (100% Java 17 — 350 tệp .java, 50 XML Layouts)
+├── app/                                # Ứng dụng Android Native (100% Java 17 — 359 tệp .java, 53 XML Layouts)
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/novabank/novapay/
 │       │   │   ├── core/               # AppResult, UiState, SingleLiveEvent, Hilt DI, Biometric, Keystore,
 │       │   │   │                       # SessionManager, BalanceAlertSubscriber, SystemNotificationHelper, PDF/QR Utils
-│       │   │   ├── domain/             # Pure Java 17: Models (long VND, Instant), 17 Repository Interfaces, 50+ UseCases
-│       │   │   ├── data/               # Retrofit APIs, Firestore DataSources, 38 DTOs, Mappers, 17 RepositoryImpls
+│       │   │   ├── domain/             # Pure Java 17: Models (long VND, Instant), 17 Repository Interfaces, 57 UseCases
+│       │   │   ├── data/               # Retrofit APIs, Firestore DataSources, DTOs, Mappers, 17 RepositoryImpls
 │       │   │   └── presentation/       # 28 màn hình MVVM (Auth, eKYC/FaceCheck, Customer, Notifications, Security, Officer)
 │       │   ├── res/                    # Material 3 Layouts, 3 Navigation Sub-graphs, Strings phân tách theo Module
 │       │   └── keepRules/rules.keep    # Quy tắc bảo vệ lớp DTO & Navigation Guard khi tối ưu hóa R8
-│       └── test/                       # 32 bộ kiểm thử đơn vị JUnit 4 (95 test cases)
+│       └── test/                       # 34 lớp kiểm thử đơn vị JUnit 4 (101 test cases)
 ├── server/                             # Backend Node.js 20+ + TypeScript + Express + Firebase Admin SDK
 │   ├── src/
 │   │   ├── middleware/                 # auth.ts (verifyIdToken + RBAC) & rateLimit.ts
 │   │   ├── routes/                     # accounts, transactions, payments, savings, security, ekyc, officer, ai
 │   │   └── services/                   # otp, pin, email (Brevo), faceCheck (Gemini), stripe, notifications, chatbot, officerAudit
-│   ├── scripts/                        # seed.ts, deployRules.ts, cleanupDrafts.ts, runTests.ts
-│   └── test/                           # 10 tệp kiểm thử tự động node:test + MockFirestore (61 test cases)
+│   ├── scripts/                        # seed.ts, deployRules.ts, deployIndexes.ts, cleanupDrafts.ts, runTests.ts
+│   └── test/                           # 10 tệp kiểm thử tự động node:test + MockFirestore (66 test cases)
 ├── docs/
-│   ├── TEST_ACCOUNTS.md                # Hướng dẫn 4 tài khoản Gmail thật & mã dữ liệu kiểm thử nhanh
-│   ├── SPEC_CHOT.md                    # Đặc tả kiến trúc & quy tắc nghiệp vụ cốt lõi
-│   ├── diagrams/                       # 8 tệp sơ đồ PlantUML cốt lõi ánh xạ 1-1 theo docs/MARKING.md (.puml)
-│   │   ├── 01_system_architecture.puml # Kiến trúc tổng thể Hybrid Cloud & Clean Architecture
-│   │   ├── 02_use_case.puml            # Use Case tổng quan 2 phân hệ Customer & Officer
-│   │   ├── 03..05_class_*.puml         # 3 Sơ đồ lớp UML (Domain Model, Android Clean MVVM, Backend Server)
-│   │   ├── 06_database_erd.puml        # Sơ đồ ERD Cloud Firestore (15 Collections + 3 Subcollections)
-│   │   └── 07..08_seq_*.puml           # 2 Sơ đồ tuần tự trọng tâm (Bảo mật 3 lớp > 5M & Stripe Idempotent)
-│   └── report/                         # Bộ Hồ sơ Thuyết minh Báo cáo Kỹ thuật (liên kết trực tiếp tới docs/diagrams/*.puml):
-│       ├── BAO_CAO.md                              # Khung báo cáo tổng hợp theo mẫu Khoa CNTT TDTU
-│       ├── 01_SYSTEM_ARCHITECTURE_AND_ERD.md       # Thuyết minh Hybrid Cloud, Ma trận firestore.rules & 5 Indexes
-│       ├── 02_CLASS_DIAGRAMS.md                    # Thuyết minh 3 Sơ đồ lớp UML cô đọng toàn hệ thống
-│       ├── 03_SEQUENCE_DIAGRAMS.md                 # Phân tích 2 luồng tuần tự trọng tâm & các luồng bổ trợ
-│       ├── 04_DEFENSE_QA_AND_DEMO.md               # Bảng tự đánh giá, 13 câu hỏi phản biện & Kịch bản Demo 10 phút
-│       └── 05_TECH_STACK_AND_IMPLEMENTATION.md     # Thống kê chi tiết thư viện, phiên bản & Ma trận lựa chọn công nghệ
+│   ├── DE_BAI.md & FinalProject_2026_2027.pdf          # Đề bài đồ án cuối kỳ môn Phát triển Ứng dụng Di động
+│   ├── MARKING.md & Marking.pdf                        # Bảng tiêu chí chấm điểm chi tiết (10/10)
+│   ├── Ke_hoach_phan_chia_cong_viec_NovaPay_Ban_3.pdf  # Kế hoạch phân chia công việc nhóm
+│   ├── PHAN_TICH.md                                    # Phân tích nghiệp vụ & phân công chi tiết
+│   ├── SPEC_CHOT.md                                    # Đặc tả kiến trúc & quy tắc nghiệp vụ cốt lõi
+│   ├── TEST_ACCOUNTS.md                                # Hướng dẫn 4 tài khoản Gmail thật & mã dữ liệu kiểm thử nhanh
+│   └── diagrams/                                       # 8 tệp sơ đồ PlantUML cốt lõi (.puml)
+├── BaoCao_NovaPay.docx                 # Báo cáo đồ án cuối kỳ (bản Word nộp môn học)
+├── SUABAOCAO.md                        # Bản rà soát chi tiết các mục cần chỉnh sửa trong báo cáo
+├── demo.md                             # Kịch bản kiểm thử và trình diễn ứng dụng
 ├── GEMINI.md                           # Quy chuẩn kỹ thuật bắt buộc của dự án (Single Source of Truth)
 ├── firestore.rules                     # Quy tắc phân quyền bảo mật Cloud Firestore
 └── firestore.indexes.json              # Cấu hình 5 Composite Indexes tối ưu truy vấn Firestore
