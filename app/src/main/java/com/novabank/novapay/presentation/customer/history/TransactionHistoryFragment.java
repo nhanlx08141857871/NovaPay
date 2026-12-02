@@ -180,7 +180,7 @@ public class TransactionHistoryFragment extends BaseFragment<FragmentTransaction
                         R.string.core_history_summary_count,
                         data.getEntries().size()
                 ));
-            } else if (state.getStatus() != com.novabank.novapay.core.common.UiState.Status.LOADING) {
+            } else {
                 latestUiState = null;
             }
         });

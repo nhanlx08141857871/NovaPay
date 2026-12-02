@@ -141,7 +141,7 @@ public class TransactionRepositoryImplTest {
 
         // Confirm GATEWAY returns PENDING_PAYMENT + clientSecret
         transactionApi.nextConfirm = Single.just(new ConfirmTransactionResponseDto(null, "PENDING_PAYMENT", "pi_secret_123"));
-        AppResult<TransactionConfirmResult> confirmRes = repository.confirmTransaction("draft-gw", "123456", false).blockingGet();
+        AppResult<TransactionConfirmResult> confirmRes = repository.confirmTransaction("draft-gw", "123456", false, null).blockingGet();
         assertTrue(confirmRes.isSuccess());
         assertTrue(confirmRes.getData().isPendingPayment());
         assertEquals("pi_secret_123", confirmRes.getData().getClientSecret());

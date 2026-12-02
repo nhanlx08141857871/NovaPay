@@ -213,7 +213,7 @@ public class InitiateTransactionUseCaseTest {
         }
 
         @Override
-        public Single<AppResult<TransactionConfirmResult>> confirmTransaction(String draftId, String otp, boolean biometricPassed) {
+        public Single<AppResult<TransactionConfirmResult>> confirmTransaction(String draftId, String otp, boolean biometricPassed, String transactionPin) {
             return Single.never();
         }
 

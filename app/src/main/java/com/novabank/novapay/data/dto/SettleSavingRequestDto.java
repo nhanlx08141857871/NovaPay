@@ -10,8 +10,12 @@ public final class SettleSavingRequestDto {
     @SerializedName("pin")
     private final String pin;
 
-    public SettleSavingRequestDto(String toCheckingAccountId, String pin) {
+    @SerializedName("otp")
+    private final String otp;
+
+    public SettleSavingRequestDto(String toCheckingAccountId, String pin, String otp) {
         this.toCheckingAccountId = toCheckingAccountId;
         this.pin = pin;
+        this.otp = otp;
     }
 }

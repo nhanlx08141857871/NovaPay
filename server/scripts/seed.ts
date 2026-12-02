@@ -262,6 +262,11 @@ async function runSeed(): Promise<void> {
   const nowTs = Timestamp.fromDate(now);
 
   // 0. Đọc và xác thực bắt buộc đúng 4 Gmail thật từ server/.env
+  const officerPassword = process.env.SEED_OFFICER_PASSWORD;
+  const customerPassword = process.env.SEED_CUSTOMER_PASSWORD;
+  if (!officerPassword || !customerPassword) {
+    throw new Error("Cấu hình SEED_OFFICER_PASSWORD và SEED_CUSTOMER_PASSWORD trước khi seed.");
+  }
   const officerEmail = resolveRequiredEnvEmail("SEED_OFFICER_EMAIL");
   const member1Email = resolveRequiredEnvEmail("SEED_MEMBER_1_EMAIL");
   const member2Email = resolveRequiredEnvEmail("SEED_MEMBER_2_EMAIL");
@@ -284,7 +289,7 @@ async function runSeed(): Promise<void> {
   const officerUid = await upsertAuthUser({
     defaultUid: "uid_officer_novapay_01",
     email: officerEmail,
-    password: "NovaPay@Officer2026",
+    password: officerPassword,
     displayName: "Trần Minh Quân",
     role: "OFFICER",
   });
@@ -323,7 +328,7 @@ async function runSeed(): Promise<void> {
       defaultUid: "uid_member_nhan_01",
       fullName: "Nguyễn Phan Nhân",
       email: member1Email,
-      password: "NovaPay@2026",
+      password: customerPassword,
       ekycStatus: "VERIFIED",
       phone: "0902000001",
       nationalId: "079204000001",
@@ -350,7 +355,7 @@ async function runSeed(): Promise<void> {
       defaultUid: "uid_member_dat_02",
       fullName: "Nguyễn Thành Đạt",
       email: member2Email,
-      password: "NovaPay@2026",
+      password: customerPassword,
       ekycStatus: "VERIFIED",
       phone: "0902000002",
       nationalId: "079204000002",
@@ -377,7 +382,7 @@ async function runSeed(): Promise<void> {
       defaultUid: "uid_member_duy_03",
       fullName: "Nguyễn Văn Duy",
       email: member3Email,
-      password: "NovaPay@2026",
+      password: customerPassword,
       ekycStatus: "PENDING",
       phone: "0902000003",
       nationalId: "079204000003",

@@ -94,7 +94,11 @@ public class SystemNotificationHelper {
                 .setAutoCancel(true)
                 .setContentIntent(pendingIntent);
 
-        NotificationManagerCompat.from(context).notify(requestCode, builder.build());
+        try {
+            NotificationManagerCompat.from(context).notify(requestCode, builder.build());
+        } catch (SecurityException ignored) {
+            // The user can revoke the permission after the earlier check.
+        }
     }
 
     private boolean canPostNotifications() {

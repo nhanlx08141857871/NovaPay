@@ -18,6 +18,10 @@ public final class ReviewEkycUseCase {
     }
 
     public Single<AppResult<String>> execute(String uid, String decision) {
+        return execute(uid, decision, null);
+    }
+
+    public Single<AppResult<String>> execute(String uid, String decision, String pendingReviewId) {
         if (uid == null || uid.trim().isEmpty()) {
             return Single.just(AppResult.error("INVALID_ARGUMENT", "Thiếu mã khách hàng."));
         }
@@ -25,6 +29,6 @@ public final class ReviewEkycUseCase {
                 && !Constants.EKYC_STATUS_REJECTED.equals(decision)) {
             return Single.just(AppResult.error("INVALID_ARGUMENT", "Quyết định duyệt eKYC không hợp lệ."));
         }
-        return officerRepository.reviewEkyc(uid.trim(), decision);
+        return officerRepository.reviewEkyc(uid.trim(), decision, pendingReviewId);
     }
 }

@@ -89,9 +89,10 @@ public class TransactionRepositoryImpl implements TransactionRepository {
     public Single<AppResult<TransactionConfirmResult>> confirmTransaction(
             String draftId,
             String otp,
-            boolean biometricPassed
+            boolean biometricPassed,
+            String transactionPin
     ) {
-        return transactionApi.confirm(new ConfirmTransactionRequestDto(draftId, otp, biometricPassed))
+        return transactionApi.confirm(new ConfirmTransactionRequestDto(draftId, otp, biometricPassed, transactionPin))
                 .map(dto -> {
                     TransactionConfirmResult result = TransactionMapper.toConfirmResult(dto);
                     if (result == null) {

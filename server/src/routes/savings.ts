@@ -4,6 +4,8 @@ import admin from "firebase-admin";
 import { AuthenticatedRequest, requireAuth, sendApiError } from "../middleware/auth";
 import { enqueueUserNotification, formatVnd } from "../services/notifications";
 import { PinService, PinServiceError, pinService as defaultPinService } from "../services/pin";
+import { createEmailService, EmailService } from "../services/email";
+import { OTP_EXPIRY_SECONDS, OTP_MAX_ATTEMPTS, OTP_RESEND_COOLDOWN_SECONDS, otpService } from "../services/otp";
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const DAY_MS = 86_400_000;
@@ -15,6 +17,7 @@ export interface SavingsRouteDeps {
   getDb?: () => FirebaseFirestore.Firestore;
   authMiddleware?: RequestHandler;
   pinService?: PinService;
+  emailService?: EmailService;
   now?: () => number;
   savingAccountNumberGenerator?: () => string;
 }
@@ -146,11 +149,99 @@ export function createSavingsRouter(deps?: SavingsRouteDeps): Router {
   const getDb = deps?.getDb ?? (() => admin.firestore());
   const auth = deps?.authMiddleware ?? requireAuth;
   const pinSvc = deps?.pinService ?? defaultPinService;
+  const emailSvc = deps?.emailService ?? createEmailService({ strictApiKey: true });
   const now = deps?.now ?? (() => Date.now());
   const nextSavingAccountNumber =
     deps?.savingAccountNumberGenerator ?? generateSavingAccountNumber;
 
-  router.post("/open", auth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
+  async function confirmSavingsOtp(
+    db: FirebaseFirestore.Firestore,
+    uid: string,
+    email: string,
+    operation: string,
+    description: string,
+    otp: string,
+    nowMs: number,
+  ) {
+    const ref = db.collection("user_secrets").doc(uid).collection("savings_otp").doc("active");
+    if (!otp) {
+      const code = otpService.generateOtpCode();
+      const challengeId = crypto.randomUUID();
+      const issue = await db.runTransaction(async (tx) => {
+        const active = (await tx.get(ref)).data();
+        if (active && !active.consumed && nowMs - Number(active.issuedAt) < OTP_RESEND_COOLDOWN_SECONDS * 1000) {
+          return active.operation === operation ? "existing" : "cooldown";
+        }
+        tx.set(ref, {
+          challengeId,
+          operation,
+          issuedAt: nowMs,
+          expiresAt: otpService.computeOtpExpiryEpochMs(nowMs),
+          hash: otpService.hashOtp(code, challengeId),
+          attempts: 0,
+        });
+        return "new";
+      });
+      if (issue === "cooldown") {
+        throw new SavingsApiError(429, "OTP_COOLDOWN", "Vui lòng đợi 30 giây trước khi yêu cầu mã mới.");
+      }
+      if (issue === "new") {
+        try {
+          await emailSvc.sendOtpEmail({
+            toEmail: email,
+            otp: code,
+            transactionType: description,
+            expiresInSeconds: OTP_EXPIRY_SECONDS,
+          });
+        } catch {
+          await db.runTransaction(async (tx) => {
+            if ((await tx.get(ref)).data()?.challengeId === challengeId) {
+              tx.update(ref, { consumed: true, expiresAt: 0 });
+            }
+          });
+          throw new SavingsApiError(503, "EMAIL_SEND_FAILED", "Không thể gửi mã OTP. Vui lòng thử lại.");
+        }
+      }
+      throw new SavingsApiError(428, "OTP_REQUIRED", "Nhập mã OTP đã gửi đến email của bạn.");
+    }
+    const verified = await db.runTransaction(async (tx) => {
+      const active = (await tx.get(ref)).data();
+      if (!active || active.consumed || active.operation !== operation
+          || otpService.isOtpExpired(active.expiresAt, nowMs)) {
+        return null;
+      }
+      if (active.attempts >= OTP_MAX_ATTEMPTS) return false;
+      if (!otpService.verifyOtpHash(otp, active.hash, active.challengeId)) {
+        tx.update(ref, { attempts: Number(active.attempts) + 1 });
+        return false;
+      }
+      return String(active.challengeId);
+    });
+    if (!verified) {
+      throw new SavingsApiError(
+        verified === null ? 410 : 400,
+        verified === null ? "OTP_EXPIRED" : "OTP_INVALID",
+        verified === null ? "Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới." : "Mã OTP không hợp lệ hoặc đã vượt quá số lần thử.",
+      );
+    }
+    return { ref, challengeId: verified };
+  }
+
+  async function consumeSavingsOtp(
+    tx: FirebaseFirestore.Transaction,
+    challenge: Awaited<ReturnType<typeof confirmSavingsOtp>>,
+  ) {
+    const active = (await tx.get(challenge.ref)).data();
+    if (active?.challengeId !== challenge.challengeId
+        || active.consumed
+        || active.attempts >= OTP_MAX_ATTEMPTS
+        || otpService.isOtpExpired(active.expiresAt, now())) {
+      throw new SavingsApiError(410, "OTP_EXPIRED", "Mã OTP đã hết hạn hoặc đã được sử dụng.");
+    }
+    return challenge.ref;
+  }
+
+  router.post(["/open", "/verified/open"], auth, async (req: AuthenticatedRequest, res: Response): Promise<void> => {
     try {
       const uid = req.user?.uid;
       if (!uid) {
@@ -276,8 +367,14 @@ export function createSavingsRouter(deps?: SavingsRouteDeps): Router {
       }
 
       const pinCheck = await pinSvc.verifyTransactionPin(db, uid, pin, nowMs);
+      const otpChallenge = await confirmSavingsOtp(
+        db, uid, asTrimmedString(userData.email) || req.user?.email || "",
+        JSON.stringify(["open", fromCheckingAccountId, termMonths, principalAmount]),
+        "Mở sổ tiết kiệm", asTrimmedString(body.otp), nowMs,
+      );
 
       const result = await db.runTransaction(async (tx) => {
+        const otpRef = await consumeSavingsOtp(tx, otpChallenge);
         // PHASE 1: Tất cả tx.get trước mọi tx.set/tx.update
         const userRef = db.collection("users").doc(uid);
         const fromAccRef = db.collection("accounts").doc(fromCheckingAccountId);
@@ -398,6 +495,7 @@ export function createSavingsRouter(deps?: SavingsRouteDeps): Router {
         const newCheckingBalance = currentCheckingBalance - principalAmount;
         const fromAccountNumber = asTrimmedString(freshFromData.accountNumber);
         const ownerName = asTrimmedString(freshUser.fullName);
+        tx.update(otpRef, { consumed: true });
         const openedAtTs = admin.firestore.Timestamp.fromMillis(nowMs);
         const maturityDate = addCalendarMonthsHoChiMinh(nowMs, termMonths);
         const maturityDateTs = admin.firestore.Timestamp.fromDate(maturityDate);
@@ -461,7 +559,7 @@ export function createSavingsRouter(deps?: SavingsRouteDeps): Router {
           status: "SUCCESS",
           requiresBiometric: false,
           biometricPassed: false,
-          otpVerified: false,
+          otpVerified: true,
           faceChecked: false,
           meta: {
             savingAccountId,
@@ -512,7 +610,7 @@ export function createSavingsRouter(deps?: SavingsRouteDeps): Router {
   });
 
   router.post(
-    "/:accountId/settle",
+    ["/:accountId/settle", "/verified/:accountId/settle"],
     auth,
     async (req: AuthenticatedRequest, res: Response): Promise<void> => {
       try {
@@ -636,8 +734,14 @@ export function createSavingsRouter(deps?: SavingsRouteDeps): Router {
         }
 
         const pinCheck = await pinSvc.verifyTransactionPin(db, uid, pin, nowMs);
+        const otpChallenge = await confirmSavingsOtp(
+          db, uid, asTrimmedString(userData.email) || req.user?.email || "",
+          JSON.stringify(["settle", savingAccountId, toCheckingAccountId]),
+          "Tất toán sổ tiết kiệm", asTrimmedString(body.otp), nowMs,
+        );
 
         const result = await db.runTransaction(async (tx) => {
+          const otpRef = await consumeSavingsOtp(tx, otpChallenge);
           // PHASE 1: Đọc toàn bộ dữ liệu liên quan trước khi ghi
           const userRef = db.collection("users").doc(uid);
           const savingRef = db.collection("accounts").doc(savingAccountId);
@@ -802,6 +906,7 @@ export function createSavingsRouter(deps?: SavingsRouteDeps): Router {
           const checkingAccountNumber = asTrimmedString(freshCheckingData.accountNumber);
           const ownerName = asTrimmedString(freshUser.fullName);
           const createdAtTs = admin.firestore.FieldValue.serverTimestamp();
+          tx.update(otpRef, { consumed: true });
           const settledAtTs = admin.firestore.Timestamp.fromMillis(nowMs);
           const txRef = db.collection("transactions").doc();
           const txId = txRef.id;
@@ -847,7 +952,7 @@ export function createSavingsRouter(deps?: SavingsRouteDeps): Router {
             status: "SUCCESS",
             requiresBiometric: false,
             biometricPassed: false,
-            otpVerified: false,
+            otpVerified: true,
             faceChecked: false,
             meta: {
               savingAccountId,

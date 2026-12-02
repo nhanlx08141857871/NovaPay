@@ -132,6 +132,7 @@ async function createFeaturesHarness(): Promise<FeaturesHarness> {
       authMiddleware,
       pinService: pinSvc,
       now: () => currentNow,
+      emailService,
       savingAccountNumberGenerator: () => "2099000001",
     })
   );
@@ -548,16 +549,32 @@ describe("iBanking Upgrade — Savings, Security PIN/Controls & Notifications", 
     assert.equal(openBadTerm.status, 400);
     assert.equal(((await openBadTerm.json()) as { error: string }).error, "INVALID_ARGUMENT");
 
+    async function confirmSavings(path: string, payload: Record<string, unknown>) {
+      const post = (body: Record<string, unknown>) => fetch(`${h.baseUrl}${path}`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const balance = h.db.getRaw("accounts/acc_chk_1")?.balance;
+      const initial = await post(payload);
+      assert.equal(initial.status, 428);
+      assert.equal(((await initial.json()) as { error: string }).error, "OTP_REQUIRED");
+      assert.equal(h.db.getRaw("accounts/acc_chk_1")?.balance, balance);
+      const otp = h.sentOtps.at(-1);
+      assert.match(otp ?? "", /^\d{6}$/);
+      const wrongOtp = otp === "000000" ? "999999" : "000000";
+      const invalid = await post({ ...payload, otp: wrongOtp });
+      assert.equal(invalid.status, 400);
+      assert.equal(h.db.getRaw("accounts/acc_chk_1")?.balance, balance);
+      return post({ ...payload, otp });
+    }
+
     // 3. Open 6-month SAVING account with 10_000_000 VND
-    const openRes = await fetch(`${h.baseUrl}/savings/open`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        fromCheckingAccountId: "acc_chk_1",
-        termMonths: 6,
-        principalAmount: 10_000_000,
-        pin: "556677",
-      }),
+    const openRes = await confirmSavings(`/savings/verified/open`, {
+      fromCheckingAccountId: "acc_chk_1",
+      termMonths: 6,
+      principalAmount: 10_000_000,
+      pin: "556677",
     });
     assert.equal(openRes.status, 200);
     const openJson = (await openRes.json()) as {
@@ -580,13 +597,9 @@ describe("iBanking Upgrade — Savings, Security PIN/Controls & Notifications", 
 
     // 4. Early settle after 30 days -> demand rate 0.5%
     h.setNow(h.getNow() + 30 * 86_400_000);
-    const settleEarlyRes = await fetch(`${h.baseUrl}/savings/${openJson.savingAccountId}/settle`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        toCheckingAccountId: "acc_chk_1",
-        pin: "556677",
-      }),
+    const settleEarlyRes = await confirmSavings(`/savings/verified/${openJson.savingAccountId}/settle`, {
+      toCheckingAccountId: "acc_chk_1",
+      pin: "556677",
     });
     assert.equal(settleEarlyRes.status, 200);
     const settleEarlyJson = (await settleEarlyRes.json()) as {
@@ -635,13 +648,9 @@ describe("iBanking Upgrade — Savings, Security PIN/Controls & Notifications", 
         maturityDate: admin.firestore.Timestamp.fromMillis(h.getNow() - 1000),
       },
     });
-    const settleMaturedRes = await fetch(`${h.baseUrl}/savings/acc_saving_matured/settle`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        toCheckingAccountId: "acc_chk_1",
-        pin: "556677",
-      }),
+    const settleMaturedRes = await confirmSavings(`/savings/acc_saving_matured/settle`, {
+      toCheckingAccountId: "acc_chk_1",
+      pin: "556677",
     });
     assert.equal(settleMaturedRes.status, 200);
     const settleMaturedJson = (await settleMaturedRes.json()) as {

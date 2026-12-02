@@ -189,7 +189,7 @@ public class OtpVerificationViewModel extends ViewModel {
         );
     }
 
-    public void confirmOtp(@Nullable String otpCode) {
+    public void confirmOtp(@Nullable String otpCode, @Nullable String transactionPin) {
         if (currentData == null || !currentData.isReadyForOtpInput()) {
             return;
         }
@@ -198,7 +198,8 @@ public class OtpVerificationViewModel extends ViewModel {
                 confirmTransactionUseCase.execute(
                                 currentData.getDraftId(),
                                 otpCode,
-                                currentData.isBiometricPassed()
+                                currentData.isBiometricPassed(),
+                                transactionPin
                         )
                         .subscribeOn(Schedulers.io())
                         .observeOn(AndroidSchedulers.mainThread())

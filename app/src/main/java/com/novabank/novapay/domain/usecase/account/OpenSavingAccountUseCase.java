@@ -19,11 +19,16 @@ public final class OpenSavingAccountUseCase {
         this.savingsRepository = savingsRepository;
     }
 
+    public Single<AppResult<OpenSavingResult>> execute(String fromCheckingAccountId, int termMonths, long principalAmount, String pinOrNull) {
+        return execute(fromCheckingAccountId, termMonths, principalAmount, pinOrNull, null);
+    }
+
     public Single<AppResult<OpenSavingResult>> execute(
             String fromCheckingAccountId,
             int termMonths,
             long principalAmount,
-            String pinOrNull
+            String pinOrNull,
+            String otp
     ) {
         if (fromCheckingAccountId == null || fromCheckingAccountId.trim().isEmpty()) {
             return Single.just(AppResult.error("INVALID_ARGUMENT", "Vui lòng chọn tài khoản thanh toán nguồn."));
@@ -42,7 +47,8 @@ public final class OpenSavingAccountUseCase {
                 fromCheckingAccountId.trim(),
                 termMonths,
                 principalAmount,
-                normalizedPin
+                normalizedPin,
+                otp
         );
     }
 }

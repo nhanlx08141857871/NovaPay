@@ -232,7 +232,6 @@ public class FaceCheckDialogFragment extends AppCompatDialogFragment {
         }, ContextCompat.getMainExecutor(requireContext()));
     }
 
-    @androidx.camera.core.ExperimentalGetImage
     private void bindUseCases(@NonNull ProcessCameraProvider cameraProvider) {
         if (binding == null) {
             return;
@@ -263,7 +262,7 @@ public class FaceCheckDialogFragment extends AppCompatDialogFragment {
         );
     }
 
-    @ExperimentalGetImage
+    @androidx.annotation.OptIn(markerClass = ExperimentalGetImage.class)
     private void analyzeImageProxy(@NonNull ImageProxy imageProxy) {
         Image mediaImage = imageProxy.getImage();
         if (mediaImage == null) {

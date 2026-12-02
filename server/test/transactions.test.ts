@@ -1,3 +1,4 @@
+import { createPinService } from "../src/services/pin";
 import assert from "node:assert/strict";
 import express, { NextFunction, Response } from "express";
 import admin from "firebase-admin";
@@ -41,6 +42,7 @@ async function createTestHarness(): Promise<TestHarness> {
   let nextFaceError: Error | null = null;
   const sentEmails: TestHarness["sentEmails"] = [];
   const db = new MockFirestore(() => currentNow);
+  const pinService = createPinService({ hmacSecret: "test-transaction-pin-secret" });
 
   db.seed("banks/VCB", { code: "VCB", name: "Vietcombank" });
   db.seed("users/uid_1", {
@@ -146,6 +148,7 @@ async function createTestHarness(): Promise<TestHarness> {
     },
   };
 
+  await pinService.setOrChangePin(db.asFirestore(), "uid_1", { newPin: "135790" }, currentNow);
   const app = express();
   app.use(express.json({ limit: "1mb" }));
   app.use(
@@ -159,6 +162,7 @@ async function createTestHarness(): Promise<TestHarness> {
       otpService,
       emailService,
       faceCheckService,
+      pinService,
       now: () => currentNow,
     })
   );
@@ -396,20 +400,20 @@ describe("Transactions Routes", () => {
     assert.equal(faceCheckDoc?.manualAuditRequired, true);
     assert.equal(faceCheckDoc?.imageBase64, "LIVE_OK_FACE");
 
-    // Must reject biometricPassed: false with BIOMETRIC_REQUIRED
+    // Must reject biometricPassed: true with PIN_REQUIRED
     const noBioRes = await fetch(`${h.baseUrl}/transactions/confirm`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         draftId: initJson.draftId,
         otp: h.sentEmails[0].otp,
-        biometricPassed: false,
+        biometricPassed: true,
       }),
     });
-    assert.equal(noBioRes.status, 403);
-    assert.equal(((await noBioRes.json()) as { error: string }).error, "BIOMETRIC_REQUIRED");
+    assert.equal(noBioRes.status, 400);
+    assert.equal(((await noBioRes.json()) as { error: string }).error, "PIN_REQUIRED");
 
-    // Succeed with biometricPassed: true
+    // Succeed with a server-verified transaction PIN
     const okRes = await fetch(`${h.baseUrl}/transactions/confirm`, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -417,6 +421,7 @@ describe("Transactions Routes", () => {
         draftId: initJson.draftId,
         otp: h.sentEmails[0].otp,
         biometricPassed: true,
+        transactionPin: "135790",
       }),
     });
     assert.equal(okRes.status, 200);

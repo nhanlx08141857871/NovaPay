@@ -17,10 +17,15 @@ public final class SettleSavingAccountUseCase {
         this.savingsRepository = savingsRepository;
     }
 
+    public Single<AppResult<SettleSavingResult>> execute(String savingAccountId, String toCheckingAccountId, String pinOrNull) {
+        return execute(savingAccountId, toCheckingAccountId, pinOrNull, null);
+    }
+
     public Single<AppResult<SettleSavingResult>> execute(
             String savingAccountId,
             String toCheckingAccountId,
-            String pinOrNull
+            String pinOrNull,
+            String otp
     ) {
         if (savingAccountId == null || savingAccountId.trim().isEmpty()) {
             return Single.just(AppResult.error("INVALID_ARGUMENT", "Mã sổ tiết kiệm không hợp lệ."));
@@ -35,7 +40,8 @@ public final class SettleSavingAccountUseCase {
         return savingsRepository.settleSavingAccount(
                 savingAccountId.trim(),
                 toCheckingAccountId.trim(),
-                normalizedPin
+                normalizedPin,
+                otp
         );
     }
 }

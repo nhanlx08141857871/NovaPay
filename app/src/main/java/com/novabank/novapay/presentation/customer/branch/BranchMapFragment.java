@@ -238,11 +238,7 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
                 }
                 cancelLocationUpdates();
                 GeoLocation actual = new GeoLocation(location.getLatitude(), location.getLongitude());
-                if (actual.isBeyondRadius(TDTU_ANCHOR, Constants.MAX_VALID_DISTANCE_FROM_HCMC_METERS)) {
-                    applyTdtuFallback(true);
-                } else {
-                    viewModel.onUserLocationResolved(actual, false);
-                }
+                viewModel.onUserLocationResolved(actual, false);
             }
 
             @Override
@@ -319,11 +315,7 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
             if (best == null) {
                 return null;
             }
-            GeoLocation loc = new GeoLocation(best.getLatitude(), best.getLongitude());
-            if (loc.isBeyondRadius(TDTU_ANCHOR, Constants.MAX_VALID_DISTANCE_FROM_HCMC_METERS)) {
-                return null;
-            }
-            return loc;
+            return new GeoLocation(best.getLatitude(), best.getLongitude());
         } catch (SecurityException | IllegalArgumentException ex) {
             return null;
         }
@@ -401,7 +393,7 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
             b.tvBranchTypeBadge.setText(selected.getType() == BranchType.ATM
                     ? R.string.map_type_atm
                     : R.string.map_type_branch);
-            boolean isNearest = state.getNearestBranch() != null
+            boolean isNearest = BranchMapViewModel.hasNearbyBranch(userLoc, state.getNearestBranch())
                     && state.getNearestBranch().getBranchId().equals(selected.getBranchId());
             b.tvNearestBadge.setVisibility(isNearest ? View.VISIBLE : View.GONE);
             b.tvBranchAddress.setText(selected.getAddress());
@@ -414,6 +406,9 @@ public class BranchMapFragment extends BaseFragment<FragmentBranchMapBinding> {
     }
 
     private String formatWalkingRoute(BranchMapUiState state) {
+        if (!BranchMapViewModel.hasNearbyBranch(state.getUserLocation(), state.getNearestBranch())) {
+            return getString(R.string.map_no_nearby_branch);
+        }
         if (state.isStraightLineFallback()) {
             return getString(Boolean.TRUE.equals(viewModel.getRouteLoading().getValue())
                     ? R.string.map_walking_route_loading

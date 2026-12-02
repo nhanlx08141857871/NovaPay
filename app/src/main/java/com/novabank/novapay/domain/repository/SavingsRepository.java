@@ -12,12 +12,14 @@ public interface SavingsRepository {
             String fromCheckingAccountId,
             int termMonths,
             long principalAmount,
-            String pinOrNull
+            String pinOrNull,
+            String otp
     );
 
     Single<AppResult<SettleSavingResult>> settleSavingAccount(
             String savingAccountId,
             String toCheckingAccountId,
-            String pinOrNull
+            String pinOrNull,
+            String otp
     );
 }

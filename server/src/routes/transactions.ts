@@ -1,5 +1,6 @@
 import { RequestHandler, Response, Router } from "express";
 import admin from "firebase-admin";
+import { PinService, PinServiceError, pinService as defaultPinService } from "../services/pin";
 import { AuthenticatedRequest, requireAuth, sendApiError } from "../middleware/auth";
 import { EmailSendError, EmailService, emailService as defaultEmailService } from "../services/email";
 import {
@@ -71,6 +72,7 @@ export interface TransactionsRouteDeps {
   emailService?: EmailService;
   stripeService?: StripeService;
   faceCheckService?: FaceCheckService;
+  pinService?: PinService;
   now?: () => number;
 }
 
@@ -240,6 +242,7 @@ export function createTransactionsRouter(deps?: TransactionsRouteDeps): Router {
   const auth = deps?.authMiddleware ?? requireAuth;
   const otpSvc = deps?.otpService ?? defaultOtpService;
   const emailSvc = deps?.emailService ?? defaultEmailService;
+  const pinSvc = deps?.pinService ?? defaultPinService;
   const stripeSvc = deps?.stripeService ?? defaultStripeService;
   const faceCheckSvc = deps?.faceCheckService ?? defaultFaceCheckService;
   const now = deps?.now ?? (() => Date.now());
@@ -1045,6 +1048,7 @@ export function createTransactionsRouter(deps?: TransactionsRouteDeps): Router {
       const draftId = asTrimmedString(body.draftId);
       const otp = asTrimmedString(body.otp);
       const biometricPassed = body.biometricPassed;
+      const transactionPin = asTrimmedString(body.transactionPin);
 
       if (!draftId || draftId.length > 128 || !otp || otp.length > 32) {
         sendApiError(res, 400, "INVALID_ARGUMENT", "Thiếu hoặc sai định dạng draftId / mã OTP.");
@@ -1092,16 +1096,6 @@ export function createTransactionsRouter(deps?: TransactionsRouteDeps): Router {
 
       if (draftData.requiresFace && !draftData.faceChecked) {
         sendApiError(res, 403, "FACE_REQUIRED", "Giao dịch chưa hoàn tất bước FaceCheck.");
-        return;
-      }
-
-      if (draftData.requiresBiometric && biometricPassed !== true) {
-        sendApiError(
-          res,
-          403,
-          "BIOMETRIC_REQUIRED",
-          "Giao dịch giá trị cao yêu cầu xác thực sinh trắc học thiết bị."
-        );
         return;
       }
 
@@ -1179,6 +1173,16 @@ export function createTransactionsRouter(deps?: TransactionsRouteDeps): Router {
         return;
       }
 
+      const pinSecretRef = db.collection("user_secrets").doc(uid);
+      let confirmedPinHash: string | null = null;
+      if (draftData.requiresBiometric) {
+        const pinHash = (await pinSecretRef.get()).data()?.pinHash;
+        const result = await pinSvc.verifyTransactionPin(db, uid, transactionPin, nowMs);
+        if (!pinHash || !result.hasPin || !result.verified) {
+          throw new RouteApiError(403, "PIN_REQUIRED", "Vui lòng thiết lập và xác thực PIN giao dịch.");
+        }
+        confirmedPinHash = pinHash;
+      }
       const txResult = await db.runTransaction(async (tx) => {
         // --- PHASE 1: TẤT CẢ tx.get PHẢI THỰC HIỆN TRƯỚC MỌI tx.set/tx.update ---
         const freshDraftSnap = await tx.get(draftRef);
@@ -1222,6 +1226,12 @@ export function createTransactionsRouter(deps?: TransactionsRouteDeps): Router {
           throw new RouteApiError(404, "DRAFT_EXPIRED", "Phiên giao dịch không tồn tại.");
         }
         const freshDraft = freshDraftSnap.data() ?? {};
+        if (freshDraft.requiresBiometric) {
+          const freshPinHash = (await tx.get(pinSecretRef)).data()?.pinHash;
+          if (!confirmedPinHash || freshPinHash !== confirmedPinHash) {
+            throw new RouteApiError(403, "PIN_REQUIRED", "Mã PIN đã thay đổi. Vui lòng xác thực lại.");
+          }
+        }
         if (freshDraft.status !== "PENDING_OTP") {
           throw new RouteApiError(400, "DRAFT_EXPIRED", "Phiên giao dịch đã được xử lý hoặc hết hạn.");
         }
@@ -1424,6 +1434,7 @@ export function createTransactionsRouter(deps?: TransactionsRouteDeps): Router {
           status: "SUCCESS",
           requiresBiometric: Boolean(freshDraft.requiresBiometric),
           biometricPassed: Boolean(biometricPassed),
+          pinVerified: confirmedPinHash !== null,
           otpVerified: true,
           faceChecked: Boolean(freshDraft.faceChecked),
           meta,
@@ -1474,6 +1485,10 @@ export function createTransactionsRouter(deps?: TransactionsRouteDeps): Router {
       }
       if (err instanceof StripeServiceError) {
         sendApiError(res, err.statusCode, err.code, err.message);
+        return;
+      }
+      if (err instanceof PinServiceError) {
+        sendApiError(res, err.statusCode, err.errorCode, err.message);
         return;
       }
       const message = err instanceof Error ? err.message : String(err);

@@ -15,6 +15,7 @@ import com.novabank.novapay.domain.model.rate.InterestRate;
 import com.novabank.novapay.domain.model.user.CustomerProfile;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class OfficerFirestoreMapper {
@@ -77,14 +78,26 @@ public final class OfficerFirestoreMapper {
         if (rawDetails instanceof String s) {
             detailsText = s;
         } else if (rawDetails instanceof Map<?, ?> map) {
+            Map<String, String> fields = new LinkedHashMap<>();
             StringBuilder sb = new StringBuilder();
             for (Map.Entry<?, ?> entry : map.entrySet()) {
+                if (entry.getValue() != null) {
+                    fields.put(String.valueOf(entry.getKey()), String.valueOf(entry.getValue()));
+                }
                 if (sb.length() > 0) {
                     sb.append(" • ");
                 }
                 sb.append(entry.getKey()).append(": ").append(entry.getValue());
             }
-            detailsText = sb.toString();
+            return new AuditLog(
+                    doc.getId(),
+                    doc.getString("actorUid"),
+                    doc.getString("action"),
+                    doc.getString("targetId"),
+                    sb.toString(),
+                    fields,
+                    FirestoreTimestampMapper.toInstant(doc.getTimestamp("createdAt"))
+            );
         } else if (rawDetails != null) {
             detailsText = String.valueOf(rawDetails);
         }

@@ -133,10 +133,10 @@ Hệ thống chỉ sử dụng **4 tài khoản gắn với hộp thư Gmail th�
 
 | Vai trò & Trạng thái | Họ và tên | Biến Email trong `server/.env` | Mật khẩu | Danh mục Tài khoản & Số dư Khởi tạo |
 | :--- | :--- | :--- | :--- | :--- |
-| **`OFFICER`** (`VERIFIED`) | **Trần Minh Quân** | `SEED_OFFICER_EMAIL` | `NovaPay@Officer2026` | Quản trị viên: Dashboard KPI, tạo/sửa/khóa KH, chụp hộ & duyệt eKYC, đổi lãi suất, xem `audit_logs` |
-| **`CUSTOMER`** (`VERIFIED`) | **Nguyễn Phan Nhân** | `SEED_MEMBER_1_EMAIL` | `NovaPay@2026` | • Checking **`1001000001`**: `50.000.000 ₫`<br>• Saving **`2001000001`**: `100.000.000 ₫` (12T, 6,0%/năm)<br>• Mortgage **`3001000001`**: dư nợ `350.000.000 ₫` (`MONTHLY`) |
-| **`CUSTOMER`** (`VERIFIED`) | **Nguyễn Thành Đạt** | `SEED_MEMBER_2_EMAIL` | `NovaPay@2026` | • Checking **`1001000002`**: `50.000.000 ₫`<br>• Saving **`2001000002`**: `80.000.000 ₫` (6T, 5,2%/năm)<br>• Mortgage **`3001000002`**: dư nợ `240.000.000 ₫` (`BIWEEKLY`) |
-| **`CUSTOMER`** (`PENDING`) | **Nguyễn Văn Duy** | `SEED_MEMBER_3_EMAIL` | `NovaPay@2026` | • Checking **`1001000003`**: `50.000.000 ₫`<br>• Saving **`2001000003`**: `120.000.000 ₫` (12T, 6,0%/năm)<br>• Mortgage **`3001000003`**: dư nợ `300.000.000 ₫` — *Chờ Officer duyệt eKYC* |
+| **`OFFICER`** (`VERIFIED`) | **Trần Minh Quân** | `SEED_OFFICER_EMAIL` | `SEED_OFFICER_PASSWORD` | Quản trị viên: Dashboard KPI, tạo/sửa/khóa KH, chụp hộ & duyệt eKYC, đổi lãi suất, xem `audit_logs` |
+| **`CUSTOMER`** (`VERIFIED`) | **Nguyễn Phan Nhân** | `SEED_MEMBER_1_EMAIL` | `SEED_CUSTOMER_PASSWORD` | • Checking **`1001000001`**: `50.000.000 ₫`<br>• Saving **`2001000001`**: `100.000.000 ₫` (12T, 6,0%/năm)<br>• Mortgage **`3001000001`**: dư nợ `350.000.000 ₫` (`MONTHLY`) |
+| **`CUSTOMER`** (`VERIFIED`) | **Nguyễn Thành Đạt** | `SEED_MEMBER_2_EMAIL` | `SEED_CUSTOMER_PASSWORD` | • Checking **`1001000002`**: `50.000.000 ₫`<br>• Saving **`2001000002`**: `80.000.000 ₫` (6T, 5,2%/năm)<br>• Mortgage **`3001000002`**: dư nợ `240.000.000 ₫` (`BIWEEKLY`) |
+| **`CUSTOMER`** (`PENDING`) | **Nguyễn Văn Duy** | `SEED_MEMBER_3_EMAIL` | `SEED_CUSTOMER_PASSWORD` | • Checking **`1001000003`**: `50.000.000 ₫`<br>• Saving **`2001000003`**: `120.000.000 ₫` (12T, 6,0%/năm)<br>• Mortgage **`3001000003`**: dư nợ `300.000.000 ₫` — *Chờ Officer duyệt eKYC* |
 
 ### 5.3 Mã dữ liệu tra cứu nhanh khi kiểm thử giao dịch
 

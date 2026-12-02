@@ -109,7 +109,7 @@ public final class SavingCalculator {
     public static Instant estimateMaturityDate(Instant openedAt, int termMonths) {
         Instant base = openedAt != null ? openedAt : Instant.now();
         int safeMonths = Math.max(1, termMonths);
-        LocalDate targetDate = LocalDate.ofInstant(base, HO_CHI_MINH_ZONE).plusMonths(safeMonths);
+        LocalDate targetDate = base.atZone(HO_CHI_MINH_ZONE).toLocalDate().plusMonths(safeMonths);
         ZonedDateTime baseZoned = ZonedDateTime.ofInstant(base, HO_CHI_MINH_ZONE);
         return targetDate.atTime(baseZoned.toLocalTime()).atZone(HO_CHI_MINH_ZONE).toInstant();
     }

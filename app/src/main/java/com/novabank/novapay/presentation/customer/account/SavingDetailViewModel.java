@@ -109,11 +109,17 @@ public class SavingDetailViewModel extends ViewModel {
         );
     }
 
+    final SingleLiveEvent<SavingsOtpPrompt> savingsOtpEvent = new SingleLiveEvent<>();
+
     public void settleSaving(
             @NonNull String savingAccountId,
             @NonNull String toCheckingAccountId,
             @Nullable String pin
     ) {
+        executeSettle(savingAccountId, toCheckingAccountId, pin, null);
+    }
+
+    private void executeSettle(String savingAccountId, String toCheckingAccountId, String pin, String otp) {
         if (settling) {
             return;
         }
@@ -121,7 +127,7 @@ public class SavingDetailViewModel extends ViewModel {
         emitCurrentState();
 
         disposables.add(
-                settleSavingAccountUseCase.execute(savingAccountId, toCheckingAccountId, pin)
+                settleSavingAccountUseCase.execute(savingAccountId, toCheckingAccountId, pin, otp)
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(result -> {
                             settling = false;
@@ -129,6 +135,14 @@ public class SavingDetailViewModel extends ViewModel {
                                 emitCurrentState();
                                 settleSuccessEvent.setValue(result.getData());
                             } else {
+                                String error = result.getErrorCode();
+                                if ("OTP_REQUIRED".equals(error) || "OTP_INVALID".equals(error) || "OTP_EXPIRED".equals(error)) {
+                                    emitCurrentState();
+                                    savingsOtpEvent.setValue(new SavingsOtpPrompt(result.getMessage(),
+                                            code -> executeSettle(savingAccountId, toCheckingAccountId, pin, code),
+                                            () -> executeSettle(savingAccountId, toCheckingAccountId, pin, null)));
+                                    return;
+                                }
                                 if (OpenSavingViewModel.isPinErrorCode(result.getErrorCode())) {
                                     pinRequiredOverride = true;
                                     hasTransactionPin = true;

@@ -16,8 +16,7 @@ import com.novabank.novapay.core.common.SingleLiveEvent;
 import com.novabank.novapay.core.notification.BalanceAlertSubscriber;
 
 import java.net.URI;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
+import com.novabank.novapay.core.util.Utf8UrlEncoding;
 import java.util.Locale;
 import java.util.Map;
 
@@ -271,9 +270,9 @@ public class SessionManager {
             if (idx <= 0) {
                 continue;
             }
-            String k = URLDecoder.decode(pair.substring(0, idx), StandardCharsets.UTF_8);
+            String k = Utf8UrlEncoding.decode(pair.substring(0, idx));
             if (key.equals(k)) {
-                return URLDecoder.decode(pair.substring(idx + 1), StandardCharsets.UTF_8).trim();
+                return Utf8UrlEncoding.decode(pair.substring(idx + 1)).trim();
             }
         }
         return null;

@@ -157,7 +157,6 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
         }, ContextCompat.getMainExecutor(requireContext()));
     }
 
-    @ExperimentalGetImage
     private void bindCameraUseCases(@NonNull ProcessCameraProvider cameraProvider) {
         FragmentQrScannerBinding b = getBinding();
         Preview preview = new Preview.Builder().build();
@@ -187,7 +186,7 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
         }
     }
 
-    @ExperimentalGetImage
+    @androidx.annotation.OptIn(markerClass = ExperimentalGetImage.class)
     private void analyzeFrame(@NonNull ImageProxy imageProxy) {
         Image mediaImage = imageProxy.getImage();
         if (mediaImage == null || barcodeScanner == null) {

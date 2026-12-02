@@ -14,12 +14,16 @@ import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.novabank.novapay.R;
 import com.novabank.novapay.core.common.UiState;
 import com.novabank.novapay.core.ui.BaseFragment;
 import com.novabank.novapay.core.ui.StateLayoutHelper;
+import com.novabank.novapay.core.util.DateUtils;
 import com.novabank.novapay.databinding.FragmentOfficerDashboardBinding;
+import com.novabank.novapay.databinding.SheetAuditLogBinding;
+import com.novabank.novapay.domain.model.audit.AuditLog;
 
 import dagger.hilt.android.AndroidEntryPoint;
 
@@ -64,7 +68,7 @@ public class OfficerDashboardFragment extends BaseFragment<FragmentOfficerDashbo
         b.rvFaceCheckAudits.setLayoutManager(new LinearLayoutManager(requireContext()));
         b.rvFaceCheckAudits.setAdapter(faceAuditAdapter);
 
-        auditLogAdapter = new AuditLogAdapter();
+        auditLogAdapter = new AuditLogAdapter(this::showAuditLogDetails);
         b.rvAuditLogs.setLayoutManager(new LinearLayoutManager(requireContext()));
         b.rvAuditLogs.setAdapter(auditLogAdapter);
 
@@ -149,7 +153,69 @@ public class OfficerDashboardFragment extends BaseFragment<FragmentOfficerDashbo
         boolean hasAuditLogs = !data.getRecentAuditLogs().isEmpty();
         b.rvAuditLogs.setVisibility(hasAuditLogs ? View.VISIBLE : View.GONE);
         b.tvEmptyAuditLogs.setVisibility(hasAuditLogs ? View.GONE : View.VISIBLE);
-        auditLogAdapter.submitList(data.getRecentAuditLogs());
+        auditLogAdapter.submitLogs(data.getRecentAuditLogs());
+    }
+
+    private void showAuditLogDetails(AuditLog log) {
+        SheetAuditLogBinding sheet = SheetAuditLogBinding.inflate(getLayoutInflater());
+        sheet.tvAuditSheetTitle.setText(AuditLogLabels.action(log.getAction()));
+        sheet.tvAuditSheetTime.setText(AuditLogLabels.valueOrUnknown(
+                requireContext(), DateUtils.formatDateTime(log.getCreatedAt())
+        ));
+
+        String actor = formatAuditIdentity(log.getDetail("actorName"), log.getActorUid());
+        String target = formatAuditIdentity(AuditLogLabels.targetName(requireContext(), log), log.getTargetId());
+        StringBuilder summary = new StringBuilder(getString(R.string.officer_audit_item_actor, actor))
+                .append('\n').append(getString(R.string.officer_audit_item_target, target));
+
+        String previous = log.getDetail("previousStatus");
+        String result = AuditLogLabels.result(log);
+        if ("EKYC_PHOTO_UPDATE_REQUEST".equals(log.getAction()) && previous.isEmpty()) {
+            previous = "VERIFIED";
+        }
+        if (!result.isEmpty()) {
+            String newStatus = log.getDetail("newStatus");
+            String status = getString(AuditLogLabels.status(newStatus.isEmpty() ? result : newStatus));
+            String outcome = previous.isEmpty()
+                    ? getString(R.string.officer_audit_outcome, status)
+                    : getString(R.string.officer_audit_transition, getString(AuditLogLabels.status(previous)), status);
+            summary.append("\n\n").append(outcome);
+            if (!newStatus.isEmpty() && !newStatus.equals(result)) {
+                summary.append('\n').append(getString(
+                        R.string.officer_audit_outcome, getString(AuditLogLabels.status(result))
+                ));
+            }
+        }
+        String authMethod = log.getDetail("authMethod");
+        if ("BIOMETRIC".equals(authMethod) || "PIN".equals(authMethod)) {
+            int methodLabel = "BIOMETRIC".equals(authMethod)
+                    ? R.string.officer_audit_auth_biometric : R.string.officer_audit_auth_pin;
+            summary.append('\n').append(getString(R.string.officer_audit_auth_method, getString(methodLabel)));
+        }
+        sheet.tvAuditSheetSummary.setText(summary);
+        sheet.tvAuditSheetTechnical.setText(getString(
+                R.string.officer_audit_technical_info,
+                log.getLogId(),
+                log.getAction(),
+                AuditLogLabels.valueOrUnknown(requireContext(), log.getDetails())
+        ));
+        sheet.btnAuditTechnical.setOnClickListener(v -> {
+            boolean expand = sheet.tvAuditSheetTechnical.getVisibility() != View.VISIBLE;
+            sheet.tvAuditSheetTechnical.setVisibility(expand ? View.VISIBLE : View.GONE);
+            sheet.btnAuditTechnical.setText(expand
+                    ? R.string.officer_audit_hide_technical : R.string.officer_audit_show_technical);
+        });
+
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+        dialog.setContentView(sheet.getRoot());
+        dialog.show();
+    }
+
+    private String formatAuditIdentity(String name, String id) {
+        if (!name.isEmpty() && !id.isEmpty()) {
+            return getString(R.string.officer_audit_named_identity, name, id);
+        }
+        return AuditLogLabels.valueOrUnknown(requireContext(), name.isEmpty() ? id : name);
     }
 
     private void confirmLogout() {

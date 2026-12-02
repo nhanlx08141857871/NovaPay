@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="money_otp_pin_hint">PIN giao dịch</string>
     <string name="money_section_title">Giao dịch &amp; Thanh toán</string>
     <string name="money_action_back">Quay lại</string>
     <string name="money_transfer_recipient_section">Thông tin người thụ hưởng</string>

@@ -33,13 +33,15 @@ public class SavingsRepositoryImpl implements SavingsRepository {
             String fromCheckingAccountId,
             int termMonths,
             long principalAmount,
-            String pinOrNull
+            String pinOrNull,
+            String otp
     ) {
         return savingsApi.openSaving(new OpenSavingRequestDto(
                         fromCheckingAccountId,
                         termMonths,
                         principalAmount,
-                        pinOrNull
+                        pinOrNull,
+                        otp
                 ))
                 .map(dto -> {
                     OpenSavingResult mapped = SavingsMapper.toDomain(dto);
@@ -56,11 +58,12 @@ public class SavingsRepositoryImpl implements SavingsRepository {
     public Single<AppResult<SettleSavingResult>> settleSavingAccount(
             String savingAccountId,
             String toCheckingAccountId,
-            String pinOrNull
+            String pinOrNull,
+            String otp
     ) {
         return savingsApi.settleSaving(
                         savingAccountId,
-                        new SettleSavingRequestDto(toCheckingAccountId, pinOrNull)
+                        new SettleSavingRequestDto(toCheckingAccountId, pinOrNull, otp)
                 )
                 .map(dto -> {
                     SettleSavingResult mapped = SavingsMapper.toDomain(dto);

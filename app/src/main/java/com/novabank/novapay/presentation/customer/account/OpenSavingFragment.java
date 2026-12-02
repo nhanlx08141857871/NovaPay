@@ -132,6 +132,11 @@ public class OpenSavingFragment extends BaseFragment<FragmentOpenSavingBinding> 
             }
         });
 
+        viewModel.savingsOtpEvent.observe(getViewLifecycleOwner(), prompt -> {
+            if (prompt != null) {
+                prompt.show(this);
+            }
+        });
         viewModel.getMessageTextEvent().observe(getViewLifecycleOwner(), msg -> {
             if (msg != null && !msg.isEmpty()) {
                 showSnackbar(msg);

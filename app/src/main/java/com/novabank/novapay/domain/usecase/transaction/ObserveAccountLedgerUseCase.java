@@ -70,24 +70,16 @@ public final class ObserveAccountLedgerUseCase {
 
             return Observable.combineLatest(perAccountStreams, results -> {
                 List<LedgerEntry> merged = new ArrayList<>();
-                AppResult<List<LedgerEntry>> firstError = null;
-                boolean anySuccess = false;
-
                 for (Object raw : results) {
                     @SuppressWarnings("unchecked")
                     AppResult<List<LedgerEntry>> item = (AppResult<List<LedgerEntry>>) raw;
-                    if (item.isSuccess()) {
-                        anySuccess = true;
-                        if (item.getData() != null) {
-                            merged.addAll(item.getData());
-                        }
-                    } else if (firstError == null) {
-                        firstError = item;
+                    if (item.isError()) {
+                        return AppResult.error(item.getErrorCode(),
+                                "Chưa tải được lịch sử của tất cả tài khoản. Vui lòng thử lại.");
                     }
-                }
-
-                if (!anySuccess && firstError != null) {
-                    return firstError;
+                    if (item.getData() != null) {
+                        merged.addAll(item.getData());
+                    }
                 }
 
                 merged.sort(Comparator.comparing(

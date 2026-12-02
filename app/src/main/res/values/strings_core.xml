@@ -8,6 +8,11 @@
     <string name="core_login_empty_credentials">Vui lòng nhập đầy đủ email và mật khẩu.</string>
     <string name="core_error_network_generic">Không thể kết nối máy chủ. Vui lòng kiểm tra mạng và thử lại.</string>
     <string name="core_session_locked_message">Tài khoản của bạn đã bị khóa bởi ngân hàng. Vui lòng liên hệ quầy giao dịch.</string>
+    <string name="core_security_ekyc_pin_setup_required">Vui lòng thiết lập mã PIN giao dịch trước khi đổi ảnh eKYC.</string>
+    <string name="core_saving_otp_hint">Mã OTP</string>
+    <string name="core_saving_otp_title">Xác nhận tiết kiệm</string>
+    <string name="core_saving_otp_resend">Gửi mã mới</string>
+    <string name="core_saving_otp_format">Nhập đúng 6 chữ số.</string>
 
     <string name="core_guard_role_denied">Bạn không có quyền truy cập chức năng của phân hệ khác.</string>
     <string name="core_guard_destination_unavailable">Chức năng này chưa khả dụng ở mô-đun hiện tại.</string>

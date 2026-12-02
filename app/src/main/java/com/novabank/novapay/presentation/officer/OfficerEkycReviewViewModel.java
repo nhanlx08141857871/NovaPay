@@ -84,13 +84,13 @@ public class OfficerEkycReviewViewModel extends ViewModel {
         );
     }
 
-    public void reviewEkyc(String uid, String decision, int approvedResId, int rejectedResId) {
+    public void reviewEkyc(String uid, String decision, String pendingReviewId, int approvedResId, int rejectedResId) {
         if (Boolean.TRUE.equals(reviewInProgress.getValue())) {
             return;
         }
         reviewInProgress.setValue(true);
         disposables.add(
-                reviewEkycUseCase.execute(uid, decision)
+                reviewEkycUseCase.execute(uid, decision, pendingReviewId)
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(
                                 result -> {

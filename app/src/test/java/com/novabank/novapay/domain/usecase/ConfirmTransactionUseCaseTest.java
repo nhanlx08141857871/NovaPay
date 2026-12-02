@@ -64,7 +64,7 @@ public class ConfirmTransactionUseCaseTest {
         }
 
         @Override
-        public Single<AppResult<TransactionConfirmResult>> confirmTransaction(String draftId, String otp, boolean biometricPassed) {
+        public Single<AppResult<TransactionConfirmResult>> confirmTransaction(String draftId, String otp, boolean biometricPassed, String transactionPin) {
             this.capturedDraftId = draftId;
             this.capturedOtp = otp;
             this.capturedBiometric = biometricPassed;

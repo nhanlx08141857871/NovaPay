@@ -8,8 +8,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import java.net.URI;
-import java.net.URLDecoder;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -248,15 +246,15 @@ public final class QrHelper {
             int idx = pair.indexOf('=');
             String rawKey = idx >= 0 ? pair.substring(0, idx) : pair;
             String rawVal = idx >= 0 ? pair.substring(idx + 1) : "";
-            String key = URLDecoder.decode(rawKey, StandardCharsets.UTF_8);
-            String val = URLDecoder.decode(rawVal, StandardCharsets.UTF_8);
+            String key = Utf8UrlEncoding.decode(rawKey);
+            String val = Utf8UrlEncoding.decode(rawVal);
             map.put(key, val);
         }
         return map;
     }
 
     private static String encodeQueryParam(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+        return Utf8UrlEncoding.encode(value).replace("+", "%20");
     }
 
     private static String getJsonString(JsonObject obj, String key) {

@@ -50,6 +50,11 @@ public class FirebaseAuthDataSource {
                         })
                         .addOnFailureListener(ex -> {
                             if (!emitter.isDisposed()) {
+                                if (ex instanceof FirebaseAuthInvalidUserException invalidUser
+                                        && "ERROR_USER_DISABLED".equals(invalidUser.getErrorCode())) {
+                                    emitter.onSuccess(AppResult.error("USER_LOCKED", null));
+                                    return;
+                                }
                                 String code = (ex instanceof FirebaseAuthInvalidUserException
                                         || ex instanceof FirebaseAuthInvalidCredentialsException)
                                         ? "INVALID_CREDENTIALS"

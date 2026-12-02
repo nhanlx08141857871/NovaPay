@@ -17,17 +17,22 @@ import com.novabank.novapay.domain.usecase.branch.GetAllBranchesUseCase;
 import com.novabank.novapay.domain.usecase.branch.GetWalkingRouteUseCase;
 
 import java.util.Collections;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.lifecycle.HiltViewModel;
+import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.disposables.Disposable;
 
 @HiltViewModel
 public class BranchMapViewModel extends ViewModel {
+    private static final int WALKING_CANDIDATE_LIMIT = 3;
+    private static final int MAX_NEARBY_DISTANCE_METERS = 100_000;
 
     private final GetAllBranchesUseCase getAllBranchesUseCase;
     private final FindNearestBranchUseCase findNearestBranchUseCase;
@@ -48,6 +53,7 @@ public class BranchMapViewModel extends ViewModel {
     private Branch nearestBranch;
     @Nullable
     private Branch selectedBranch;
+    private boolean manualSelection;
     private String openRouteApiKey;
 
     @Inject
@@ -93,7 +99,7 @@ public class BranchMapViewModel extends ViewModel {
         this.usingTdtuFallback = isFallback;
         if (!loadedBranches.isEmpty()) {
             this.nearestBranch = findNearestBranchUseCase.findNearest(location, loadedBranches);
-            if (this.selectedBranch == null) {
+            if (!manualSelection || this.selectedBranch == null) {
                 this.selectedBranch = this.nearestBranch;
             }
             requestRouteForSelectedBranch();
@@ -101,6 +107,7 @@ public class BranchMapViewModel extends ViewModel {
     }
 
     public void selectBranch(@NonNull Branch branch) {
+        this.manualSelection = true;
         this.selectedBranch = branch;
         requestRouteForSelectedBranch();
     }
@@ -121,6 +128,7 @@ public class BranchMapViewModel extends ViewModel {
             return;
         }
         loadedBranches = branches;
+        manualSelection = false;
         nearestBranch = findNearestBranchUseCase.findNearest(currentUserLocation, loadedBranches);
         selectedBranch = nearestBranch != null ? nearestBranch : loadedBranches.get(0);
         requestRouteForSelectedBranch();
@@ -135,21 +143,54 @@ public class BranchMapViewModel extends ViewModel {
         }
         Branch target = selectedBranch;
         WalkingRoute initialFallback = WalkingRoute.straightLine(currentUserLocation, target.getLocation());
+        if (!hasNearbyBranch(currentUserLocation, nearestBranch)) {
+            routeLoading.setValue(false);
+            emitMapSuccess(target, initialFallback);
+            return;
+        }
         routeLoading.setValue(true);
         emitMapSuccess(target, initialFallback);
-        routeDisposable = getWalkingRouteUseCase.execute(
+        List<Branch> candidates = new ArrayList<>(loadedBranches);
+        candidates.sort(Comparator.comparingDouble(branch -> currentUserLocation.distanceMetersTo(branch.getLocation())));
+        List<Branch> shortlist = new ArrayList<>(candidates.subList(0,
+                Math.min(WALKING_CANDIDATE_LIMIT, candidates.size())));
+        if (!shortlist.contains(target)) {
+            shortlist.add(target);
+        }
+        routeDisposable = Observable.fromIterable(shortlist)
+                .flatMapSingle(branch -> getWalkingRouteUseCase.execute(
                         currentUserLocation,
-                        target.getLocation(),
+                        branch.getLocation(),
                         openRouteApiKey
-                )
+                ).map(result -> new BranchRoute(branch, result.isSuccess() ? result.getData() : null)))
+                .toList()
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(
-                        routeResult -> {
+                        routes -> {
+                            BranchRoute shortest = null;
+                            WalkingRoute targetRoute = initialFallback;
+                            for (BranchRoute entry : routes) {
+                                if (entry.route() == null || entry.route().isStraightLineFallback()) {
+                                    continue;
+                                }
+                                if (entry.branch().equals(target)) {
+                                    targetRoute = entry.route();
+                                }
+                                if (shortest == null || entry.route().getDistanceMeters()
+                                        < shortest.route().getDistanceMeters()) {
+                                    shortest = entry;
+                                }
+                            }
                             routeLoading.setValue(false);
-                            WalkingRoute route = routeResult.isSuccess() && routeResult.getData() != null
-                                    ? routeResult.getData()
-                                    : initialFallback;
-                            emitMapSuccess(target, route);
+                            if (shortest != null) {
+                                nearestBranch = shortest.branch();
+                                if (!manualSelection) {
+                                    selectedBranch = shortest.branch();
+                                    emitMapSuccess(selectedBranch, shortest.route());
+                                    return;
+                                }
+                            }
+                            emitMapSuccess(target, targetRoute);
                         },
                         error -> {
                             routeLoading.setValue(false);
@@ -157,6 +198,12 @@ public class BranchMapViewModel extends ViewModel {
                         }
                 );
         disposables.add(routeDisposable);
+    }
+
+    private record BranchRoute(Branch branch, WalkingRoute route) {}
+
+    static boolean hasNearbyBranch(GeoLocation origin, @Nullable Branch branch) {
+        return branch != null && origin.distanceMetersTo(branch.getLocation()) <= MAX_NEARBY_DISTANCE_METERS;
     }
 
     private void emitMapSuccess(@NonNull Branch target, @NonNull WalkingRoute route) {

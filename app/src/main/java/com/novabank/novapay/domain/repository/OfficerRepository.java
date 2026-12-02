@@ -40,7 +40,7 @@ public interface OfficerRepository {
 
     Single<AppResult<String>> getEkycImageBase64(String uid);
 
-    Single<AppResult<String>> reviewEkyc(String uid, String decision);
+    Single<AppResult<String>> reviewEkyc(String uid, String decision, String pendingReviewId);
 
     Completable signOut();
 }

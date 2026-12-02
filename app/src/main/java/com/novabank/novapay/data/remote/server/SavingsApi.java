@@ -12,10 +12,10 @@ import retrofit2.http.Path;
 
 public interface SavingsApi {
 
-    @POST("savings/open")
+    @POST("savings/verified/open")
     Single<OpenSavingResponseDto> openSaving(@Body OpenSavingRequestDto body);
 
-    @POST("savings/{accountId}/settle")
+    @POST("savings/verified/{accountId}/settle")
     Single<SettleSavingResponseDto> settleSaving(
             @Path("accountId") String accountId,
             @Body SettleSavingRequestDto body

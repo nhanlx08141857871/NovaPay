@@ -199,6 +199,7 @@ public class OfficerEkycReviewFragment extends BaseFragment<FragmentOfficerEkycR
                         viewModel.reviewEkyc(
                                 item.getUid(),
                                 decision,
+                                item.getPendingReviewId(),
                                 R.string.officer_ekyc_review_approved,
                                 R.string.officer_ekyc_review_rejected
                         )

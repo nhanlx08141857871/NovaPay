@@ -48,10 +48,10 @@ Giữ bảng này mở sẵn ở màn hình phụ khi kiểm thử hoặc quay v
 
 | Vai trò | Họ và tên | Biến Email trong `server/.env` | Mật khẩu | Trạng thái gốc | Số TK Thanh toán (`CHECKING`) | Số TK Tiết kiệm (`SAVING`) | Số TK Vay (`MORTGAGE`) |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`OFFICER`** | **Trần Minh Quân** | `SEED_OFFICER_EMAIL` | `NovaPay@Officer2026` | `ACTIVE` / `VERIFIED` | *(Quản trị viên)* | — | — |
-| **`CUSTOMER 1`** | **Nguyễn Phan Nhân** | `SEED_MEMBER_1_EMAIL` | `NovaPay@2026` | `ACTIVE` / `VERIFIED` | **`1001000001`** (`50.000.000 ₫`) | **`2001000001`** (`100M`, 12T, `6.0%`) | **`3001000001`** (Dư nợ `350M`, `6,2M`/tháng) |
-| **`CUSTOMER 2`** | **Nguyễn Thành Đạt** | `SEED_MEMBER_2_EMAIL` | `NovaPay@2026` | `ACTIVE` / `VERIFIED` | **`1001000002`** (`50.000.000 ₫`) | **`2001000002`** (`80M`, 6T, `5.2%`) | **`3001000002`** (Dư nợ `240M`, `3,5M`/2 tuần) |
-| **`CUSTOMER 3`** | **Nguyễn Văn Duy** | `SEED_MEMBER_3_EMAIL` | `NovaPay@2026` | `ACTIVE` / **`PENDING`** | **`1001000003`** (`50.000.000 ₫`) | **`2001000003`** (`120M`, 12T, `6.0%`) | **`3001000003`** (Dư nợ `300M`, `5,5M`/tháng) |
+| **`OFFICER`** | **Trần Minh Quân** | `SEED_OFFICER_EMAIL` | `SEED_OFFICER_PASSWORD` | `ACTIVE` / `VERIFIED` | *(Quản trị viên)* | — | — |
+| **`CUSTOMER 1`** | **Nguyễn Phan Nhân** | `SEED_MEMBER_1_EMAIL` | `SEED_CUSTOMER_PASSWORD` | `ACTIVE` / `VERIFIED` | **`1001000001`** (`50.000.000 ₫`) | **`2001000001`** (`100M`, 12T, `6.0%`) | **`3001000001`** (Dư nợ `350M`, `6,2M`/tháng) |
+| **`CUSTOMER 2`** | **Nguyễn Thành Đạt** | `SEED_MEMBER_2_EMAIL` | `SEED_CUSTOMER_PASSWORD` | `ACTIVE` / `VERIFIED` | **`1001000002`** (`50.000.000 ₫`) | **`2001000002`** (`80M`, 6T, `5.2%`) | **`3001000002`** (Dư nợ `240M`, `3,5M`/2 tuần) |
+| **`CUSTOMER 3`** | **Nguyễn Văn Duy** | `SEED_MEMBER_3_EMAIL` | `SEED_CUSTOMER_PASSWORD` | `ACTIVE` / **`PENDING`** | **`1001000003`** (`50.000.000 ₫`) | **`2001000003`** (`120M`, 12T, `6.0%`) | **`3001000003`** (Dư nợ `300M`, `5,5M`/tháng) |
 
 ### 2.2 Mã tra cứu giao dịch, Hóa đơn, Thẻ Stripe & Câu hỏi Chatbot mẫu
 
@@ -77,11 +77,11 @@ Giữ bảng này mở sẵn ở màn hình phụ khi kiểm thử hoặc quay v
 
 - [ ] **1.1 Kiểm tra màn hình Đăng nhập & Quên mật khẩu:**
   - Mở ứng dụng NovaPay. Bấm **Quên mật khẩu?**, nhập email `SEED_MEMBER_1_EMAIL` để kiểm tra hộp thoại khôi phục mật khẩu qua Firebase Auth, sau đó đóng hộp thoại.
-  - Đăng nhập tài khoản **Nguyễn Phan Nhân** (`SEED_MEMBER_1_EMAIL` / `NovaPay@2026`).
+  - Đăng nhập tài khoản **Nguyễn Phan Nhân** (`SEED_MEMBER_1_EMAIL` / `SEED_CUSTOMER_PASSWORD`).
   - Vào **Hồ sơ → Cài đặt bảo mật** (hoặc hộp thoại gợi ý sau đăng nhập) bật **Đăng nhập nhanh bằng sinh trắc học**, đăng xuất ra lại màn hình Login và bấm nút **Đăng nhập bằng vân tay** để hiện `BiometricPrompt`.
   - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-1]:** Chụp (1) Màn hình Đăng nhập thương mại và (2) Hộp thoại quét vân tay `BiometricPrompt` (hoặc hộp thoại Quên mật khẩu) để ghép thành *Hình 4-1*.
 - [ ] **1.2 Kiểm tra chụp eKYC có Liveness tại biên (`Customer`) & Chặn giao dịch khi `PENDING`:**
-  - Đăng nhập tài khoản **Nguyễn Văn Duy** (`SEED_MEMBER_3_EMAIL` / `NovaPay@2026` — đang ở trạng thái `eKYC: PENDING`).
+  - Đăng nhập tài khoản **Nguyễn Văn Duy** (`SEED_MEMBER_3_EMAIL` / `SEED_CUSTOMER_PASSWORD` — đang ở trạng thái `eKYC: PENDING`).
   - Thử vào **Chuyển tiền**, nhập chuyển `100.000 ₫` → Xác nhận hệ thống **chặn ngay** với thông báo yêu cầu hoàn tất định danh eKYC (`EKYC_REQUIRED`).
   - Mở màn hình **Định danh khuôn mặt eKYC (`EkycCaptureFragment`)**:
     - Thử nghiêng đầu sang trái `> 15°` → Kiểm tra dòng chữ nhắc *"Vui lòng nhìn thẳng vào camera"*.
@@ -90,7 +90,7 @@ Giữ bảng này mở sẵn ở màn hình phụ khi kiểm thử hoặc quay v
   - *(Làm tương tự một lần chụp khuôn mặt thật cho tài khoản chính **Nguyễn Phan Nhân** để phục vụ bước `FaceCheck > 5M` ở Giai đoạn 3).*
   - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-6 (nửa trái)]:** Chụp màn hình camera eKYC khi báo khung xanh hợp lệ.
 - [ ] **1.3 Kiểm tra Officer duyệt hồ sơ eKYC (`PENDING → VERIFIED`):**
-  - Trên Máy 2, đăng nhập **Officer Trần Minh Quân** (`SEED_OFFICER_EMAIL` / `NovaPay@Officer2026`).
+  - Trên Máy 2, đăng nhập **Officer Trần Minh Quân** (`SEED_OFFICER_EMAIL` / `SEED_OFFICER_PASSWORD`).
   - Vào **Duyệt eKYC & Hậu kiểm (`OfficerEkycReviewFragment`)**, kiểm tra ảnh chân dung vừa chụp hiện rõ nét.
   - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-17]:** Chụp màn hình Duyệt hồ sơ eKYC & Hậu kiểm trên tài khoản Officer (trước khi bấm nút Phê duyệt để thấy rõ thẻ hồ sơ chờ duyệt và 2 nút *Phê duyệt / Từ chối*).
   - Bấm **Phê duyệt (`VERIFIED`)** cho cả hồ sơ của **Nguyễn Phan Nhân** và **Nguyễn Văn Duy** → Kiểm tra trên máy khách hàng nhận được thông báo đẩy xác thực eKYC thành công.
@@ -202,7 +202,7 @@ Giữ bảng này mở sẵn ở màn hình phụ khi kiểm thử hoặc quay v
 
 ### GIAI ĐOẠN 5: Cổng Quản trị Nhân viên Ngân hàng (`OFFICER`) & Đồng bộ Thời gian thực 2 Thiết bị (`Hình 4-15`, `Hình 4-16`, `Hình 4-18`)
 
-*(Trên Máy 2, đăng nhập tài khoản **Officer Trần Minh Quân** — `SEED_OFFICER_EMAIL` / `NovaPay@Officer2026`)*
+*(Trên Máy 2, đăng nhập tài khoản **Officer Trần Minh Quân** — `SEED_OFFICER_EMAIL` / `SEED_OFFICER_PASSWORD`)*
 
 - [ ] **5.1 Kiểm tra Phân quyền cứng Role Guard (`TC-01`) & Dashboard Kiểm toán (`Hình 4-15`):**
   - Xác nhận giao diện của `OFFICER` hoàn toàn tách biệt với `CUSTOMER` (không có thanh điều hướng chuyển tiền/tiết kiệm cá nhân). Nếu thử chạy lệnh `adb shell am start -W -a android.intent.action.VIEW -d "novapay://transfer" com.novabank.novapay`, `MainActivity` chặn ngay và giữ nguyên tại Dashboard của Officer (`TC-01`).
@@ -210,7 +210,7 @@ Giữ bảng này mở sẵn ở màn hình phụ khi kiểm thử hoặc quay v
   - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-15]:** Chụp màn hình Dashboard của Nhân viên Ngân hàng kèm danh sách `audit_logs`.
 - [ ] **5.2 Kiểm tra Mở tài khoản Khách hàng mới tại quầy & Quản lý Khách hàng (`Hình 4-16`):**
   - Vào **Quản lý khách hàng (`CustomerManagementFragment`)** → bấm nút **Tạo khách hàng mới (`CreateCustomerFragment`)**:
-    - Nhập thông tin khách hàng mẫu mới (Họ tên, Email chưa tồn tại, SĐT `0909123456`, CCCD 12 số `079204009999`, Ngày sinh `2003-09-02`, Địa chỉ, Mật khẩu khởi tạo `NovaPay@2026`).
+    - Nhập thông tin khách hàng mẫu mới (Họ tên, Email chưa tồn tại, SĐT `0909123456`, CCCD 12 số `079204009999`, Ngày sinh `2003-09-02`, Địa chỉ, Mật khẩu khởi tạo `SEED_CUSTOMER_PASSWORD`).
     - **📸 [CHỤP ẢNH BÁO CÁO — Hình 4-16]:** Chụp (1) Danh sách Quản lý khách hàng và (2) Biểu mẫu Tạo khách hàng mới tại quầy để ghép thành *Hình 4-16*.
     - Bấm **Tạo hồ sơ** → Kiểm tra khách hàng mới xuất hiện trong danh sách kèm tài khoản `CHECKING` 10 chữ số tự động khởi tạo và 1 bản ghi mới `CREATE_CUSTOMER` trong `audit_logs`.
 - [ ] **5.3 Màn đối chiếu Song song 1 — Cập nhật Lãi suất Động Thời gian thực (`TC-12`, `Hình 4-18`):**

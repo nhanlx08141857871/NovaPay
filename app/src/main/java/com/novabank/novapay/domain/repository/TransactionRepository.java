@@ -18,7 +18,7 @@ public interface TransactionRepository {
 
     Single<AppResult<TransactionDraft>> initiateTransaction(TransactionInitiateRequest request);
 
-    Single<AppResult<TransactionConfirmResult>> confirmTransaction(String draftId, String otp, boolean biometricPassed);
+    Single<AppResult<TransactionConfirmResult>> confirmTransaction(String draftId, String otp, boolean biometricPassed, String transactionPin);
 
     Single<AppResult<Instant>> resendOtp(String draftId);
 

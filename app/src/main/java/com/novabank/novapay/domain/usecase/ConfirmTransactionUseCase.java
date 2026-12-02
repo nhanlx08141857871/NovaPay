@@ -22,6 +22,12 @@ public class ConfirmTransactionUseCase {
     }
 
     public Single<AppResult<TransactionConfirmResult>> execute(String draftId, String otp, boolean biometricPassed) {
+        return execute(draftId, otp, biometricPassed, null);
+    }
+
+    public Single<AppResult<TransactionConfirmResult>> execute(
+            String draftId, String otp, boolean biometricPassed, String transactionPin
+    ) {
         if (draftId == null || draftId.trim().isEmpty()) {
             return Single.just(AppResult.error("INVALID_ARGUMENT", "Mã phiên giao dịch không hợp lệ."));
         }
@@ -29,6 +35,6 @@ public class ConfirmTransactionUseCase {
         if (!OTP_SIX_DIGITS.matcher(normalizedOtp).matches()) {
             return Single.just(AppResult.error("OTP_INVALID", "Mã OTP phải gồm đúng 6 chữ số."));
         }
-        return transactionRepository.confirmTransaction(draftId.trim(), normalizedOtp, biometricPassed);
+        return transactionRepository.confirmTransaction(draftId.trim(), normalizedOtp, biometricPassed, transactionPin);
     }
 }

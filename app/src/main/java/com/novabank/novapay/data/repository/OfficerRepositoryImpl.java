@@ -316,12 +316,17 @@ public final class OfficerRepositoryImpl implements OfficerRepository {
                                 CustomerProfile profile = relevantCustomers.get(i);
                                 Task<DocumentSnapshot> imgTask = imageTasks.get(i);
                                 String imageBase64 = null;
+                                String pendingReviewId = null;
                                 if (imgTask.isSuccessful() && imgTask.getResult() != null
                                         && imgTask.getResult().exists()) {
-                                    imageBase64 = imgTask.getResult().getString("imageBase64");
+                                    imageBase64 = imgTask.getResult().getString("pendingImageBase64");
+                                    pendingReviewId = imgTask.getResult().getString("pendingReviewId");
+                                    if (imageBase64 == null || imageBase64.isEmpty()) {
+                                        imageBase64 = imgTask.getResult().getString("imageBase64");
+                                    }
                                 }
                                 FaceCheckAudit audit = manualAuditByUid.get(profile.getUid());
-                                candidates.add(new EkycReviewCandidate(profile, imageBase64, audit));
+                                candidates.add(new EkycReviewCandidate(profile, imageBase64, audit, pendingReviewId));
                             }
                             candidates.sort((a, b) -> Integer.compare(priorityOf(a), priorityOf(b)));
                             emitter.onSuccess(AppResult.success(candidates));
@@ -355,8 +360,8 @@ public final class OfficerRepositoryImpl implements OfficerRepository {
     }
 
     @Override
-    public Single<AppResult<String>> reviewEkyc(String uid, String decision) {
-        return officerApi.reviewEkyc(new EkycReviewRequestDto(uid, decision))
+    public Single<AppResult<String>> reviewEkyc(String uid, String decision, String pendingReviewId) {
+        return officerApi.reviewEkyc(new EkycReviewRequestDto(uid, decision, pendingReviewId))
                 .map(dto -> AppResult.success(dto.getStatus()))
                 .onErrorReturn(apiErrorParser::toErrorResult)
                 .subscribeOn(Schedulers.io());

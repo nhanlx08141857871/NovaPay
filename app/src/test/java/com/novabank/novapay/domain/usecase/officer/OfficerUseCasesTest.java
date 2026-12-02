@@ -87,7 +87,7 @@ public class OfficerUseCasesTest {
         }
 
         @Override
-        public Single<AppResult<String>> reviewEkyc(String uid, String decision) {
+        public Single<AppResult<String>> reviewEkyc(String uid, String decision, String pendingReviewId) {
             lastReviewDecision = decision;
             return Single.just(AppResult.success(decision));
         }

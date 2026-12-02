@@ -22,7 +22,8 @@ public class SavingsUseCasesTest {
                 String fromCheckingAccountId,
                 int termMonths,
                 long principalAmount,
-                String pinOrNull
+                String pinOrNull,
+                String otp
         ) {
             return Single.just(AppResult.success(new OpenSavingResult(
                     "sav_new",
@@ -37,7 +38,8 @@ public class SavingsUseCasesTest {
         public Single<AppResult<SettleSavingResult>> settleSavingAccount(
                 String savingAccountId,
                 String toCheckingAccountId,
-                String pinOrNull
+                String pinOrNull,
+                String otp
         ) {
             return Single.just(AppResult.success(new SettleSavingResult(
                     "tx_settle_1",

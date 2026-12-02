@@ -109,7 +109,7 @@ public class EkycCaptureFragment extends BaseFragment<FragmentEkycCaptureBinding
             biometricPassed = args.getBoolean(Constants.BUNDLE_BIOMETRIC_PASSED, false);
             transactionPin = args.getString(Constants.BUNDLE_TRANSACTION_PIN);
         }
-        if (isUpdateMode && !biometricPassed && (transactionPin == null || transactionPin.trim().isEmpty())) {
+        if (isUpdateMode && (transactionPin == null || !transactionPin.matches("[0-9]{6}"))) {
             showSnackbar(getString(R.string.core_security_ekyc_auth_required));
             NavHostFragment.findNavController(this).popBackStack();
             return;
@@ -223,7 +223,6 @@ public class EkycCaptureFragment extends BaseFragment<FragmentEkycCaptureBinding
         }, ContextCompat.getMainExecutor(requireContext()));
     }
 
-    @androidx.camera.core.ExperimentalGetImage
     private void bindUseCases(@NonNull ProcessCameraProvider cameraProvider) {
         FragmentEkycCaptureBinding b = getBinding();
         Preview preview = new Preview.Builder().build();
@@ -252,7 +251,7 @@ public class EkycCaptureFragment extends BaseFragment<FragmentEkycCaptureBinding
         );
     }
 
-    @ExperimentalGetImage
+    @androidx.annotation.OptIn(markerClass = ExperimentalGetImage.class)
     private void analyzeImageProxy(@NonNull ImageProxy imageProxy) {
         Image mediaImage = imageProxy.getImage();
         if (mediaImage == null) {

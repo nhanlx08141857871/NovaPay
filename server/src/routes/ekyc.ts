@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { RequestHandler, Response, Router } from "express";
 import admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
@@ -137,6 +138,9 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
       }
 
       const currentEkyc = (userData.ekyc ?? {}) as { status?: string };
+      if (currentEkyc.status === "PENDING") {
+        throw new RouteHttpError(409, "EKYC_ALREADY_PENDING", "Hồ sơ eKYC đang chờ nhân viên xét duyệt.");
+      }
       if (currentEkyc.status === "VERIFIED" && !isOfficerCounterSubmit) {
         throw new RouteHttpError(409, "ALREADY_VERIFIED", "Tài khoản đã được xác minh eKYC.");
       }
@@ -197,7 +201,6 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
 
       const body = (req.body ?? {}) as {
         imageBase64?: unknown;
-        biometricPassed?: unknown;
         transactionPin?: unknown;
       };
 
@@ -217,7 +220,6 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
       const userRef = db.collection("users").doc(actor.uid);
       const imageRef = db.collection("ekyc_images").doc(actor.uid);
 
-      const biometricPassed = body.biometricPassed === true;
       const rawPin = typeof body.transactionPin === "string" ? body.transactionPin.trim() : "";
 
       try {
@@ -251,29 +253,12 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
           );
         }
 
-        // Bắt buộc xác thực lớp 1 bằng Sinh trắc học hoặc Mã PIN giao dịch trước khi đối chiếu khuôn mặt
-        let authMethod: "PIN" | "BIOMETRIC";
-        if (rawPin.length > 0) {
-          const pinRes = await pinSvc.verifyTransactionPin(db, actor.uid, rawPin, now());
-          if (!pinRes.hasPin) {
-            if (!biometricPassed) {
-              throw new RouteHttpError(
-                400,
-                "BIOMETRIC_OR_PIN_REQUIRED",
-                "Tài khoản chưa thiết lập mã PIN giao dịch. Vui lòng xác thực sinh trắc học thiết bị."
-              );
-            }
-            authMethod = "BIOMETRIC";
-          } else {
-            authMethod = "PIN";
-          }
-        } else if (biometricPassed) {
-          authMethod = "BIOMETRIC";
-        } else {
+        const pinRes = await pinSvc.verifyTransactionPin(db, actor.uid, rawPin, now());
+        if (!pinRes.hasPin || !pinRes.verified) {
           throw new RouteHttpError(
             400,
-            "BIOMETRIC_OR_PIN_REQUIRED",
-            "Vui lòng xác thực sinh trắc học hoặc mã PIN giao dịch trước khi đổi ảnh eKYC."
+            "PIN_REQUIRED",
+            "Vui lòng thiết lập và xác thực mã PIN giao dịch trước khi đổi ảnh eKYC."
           );
         }
 
@@ -298,8 +283,9 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
           );
         }
 
+        const pendingReviewId = randomUUID();
         await db.runTransaction(async (tx) => {
-          const userSnap = await tx.get(userRef);
+          const [userSnap, originalImage] = await Promise.all([tx.get(userRef), tx.get(imageRef)]);
           if (!userSnap.exists) {
             throw new RouteHttpError(400, "INVALID_ARGUMENT", "Không tìm thấy hồ sơ người dùng.");
           }
@@ -312,7 +298,7 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
             );
           }
           const currentEkyc = (userData.ekyc ?? {}) as { status?: string };
-          if (currentEkyc.status !== "VERIFIED") {
+          if (currentEkyc.status !== "VERIFIED" || originalImage.data()?.imageBase64 !== oldImageBase64) {
             throw new RouteHttpError(
               409,
               "EKYC_STATUS_CHANGED",
@@ -320,16 +306,15 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
             );
           }
 
-          tx.set(imageRef, {
-            imageBase64: cleanBase64,
-            capturedAt: FieldValue.serverTimestamp(),
-            capturedBy: actor.uid,
+          tx.update(imageRef, {
+            pendingImageBase64: cleanBase64,
+            pendingReviewId,
+            pendingCapturedAt: FieldValue.serverTimestamp(),
+            pendingCapturedBy: actor.uid,
           });
 
           tx.update(userRef, {
             "ekyc.status": "PENDING",
-            "ekyc.verifiedBy": null,
-            "ekyc.verifiedAt": null,
             updatedAt: FieldValue.serverTimestamp(),
           });
 
@@ -339,7 +324,7 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
             action: "EKYC_PHOTO_UPDATE_REQUEST",
             targetId: actor.uid,
             details: {
-              authMethod,
+              authMethod: "PIN",
               confidence: faceResult.confidence ?? null,
             },
             createdAt: FieldValue.serverTimestamp(),
@@ -388,7 +373,7 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
       return;
     }
 
-    const body = (req.body ?? {}) as { uid?: unknown; decision?: unknown };
+    const body = (req.body ?? {}) as { uid?: unknown; decision?: unknown; pendingReviewId?: unknown };
     const uid = typeof body.uid === "string" ? body.uid.trim() : "";
     const decision = typeof body.decision === "string" ? body.decision.trim().toUpperCase() : "";
 
@@ -422,21 +407,41 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
           );
         }
 
-        if (decision === "VERIFIED") {
-          const imageSnap = await tx.get(imageRef);
-          if (!imageSnap.exists) {
+        const imageSnap = await tx.get(imageRef);
+        const image = imageSnap.data() ?? {};
+        const isPhotoUpdate = typeof image.pendingImageBase64 === "string" && image.pendingImageBase64.length > 0;
+        if (isPhotoUpdate && (!image.pendingReviewId || body.pendingReviewId !== image.pendingReviewId)) {
+          throw new RouteHttpError(409, "EKYC_PHOTO_CHANGED", "Vui lòng cập nhật ứng dụng và tải lại ảnh đang chờ duyệt.");
+        }
+        if (decision === "VERIFIED" && !imageSnap.exists) {
             throw new RouteHttpError(
               400,
               "INVALID_ARGUMENT",
               "Chưa có ảnh khuôn mặt trong ekyc_images để xác thực."
             );
-          }
         }
 
+        const isRejectedUpdate = isPhotoUpdate && decision === "REJECTED";
+        const finalStatus = isRejectedUpdate ? "VERIFIED" : decision;
+        if (isPhotoUpdate) {
+          tx.update(imageRef, {
+            ...(decision === "VERIFIED" ? {
+              imageBase64: image.pendingImageBase64,
+              capturedAt: image.pendingCapturedAt ?? FieldValue.serverTimestamp(),
+              capturedBy: image.pendingCapturedBy ?? uid,
+            } : {}),
+            pendingImageBase64: null,
+            pendingReviewId: null,
+            pendingCapturedAt: null,
+            pendingCapturedBy: null,
+          });
+        }
         tx.update(userRef, {
-          "ekyc.status": decision,
-          "ekyc.verifiedBy": actor.uid,
-          "ekyc.verifiedAt": FieldValue.serverTimestamp(),
+          "ekyc.status": finalStatus,
+          ...(!isRejectedUpdate ? {
+            "ekyc.verifiedBy": actor.uid,
+            "ekyc.verifiedAt": FieldValue.serverTimestamp(),
+          } : {}),
           updatedAt: FieldValue.serverTimestamp(),
         });
 
@@ -448,6 +453,7 @@ export function createEkycRouter(deps?: EkycRouteDeps): Router {
           details: {
             decision,
             previousStatus: "PENDING",
+            newStatus: finalStatus,
           },
           createdAt: FieldValue.serverTimestamp(),
         });

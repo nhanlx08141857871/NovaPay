@@ -119,6 +119,8 @@ public class OpenSavingViewModel extends ViewModel {
         emitState();
     }
 
+    final SingleLiveEvent<SavingsOtpPrompt> savingsOtpEvent = new SingleLiveEvent<>();
+
     public void submitOpenSaving(@Nullable String pin) {
         if (submitting) {
             return;
@@ -142,15 +144,20 @@ public class OpenSavingViewModel extends ViewModel {
             return;
         }
 
+        executeOpen(selectedAccount.getAccountId(), selectedRate.getTermMonths(), principalAmount,
+                hasTransactionPin ? pin : null, null);
+    }
+
+    private void executeOpen(String accountId, int term, long principal, String pin, String otp) {
+        if (submitting) {
+            return;
+        }
         submitting = true;
         emitState();
 
         disposables.add(
                 openSavingAccountUseCase.execute(
-                                selectedAccount.getAccountId(),
-                                selectedRate.getTermMonths(),
-                                principalAmount,
-                                hasTransactionPin ? pin : null
+                                accountId, term, principal, pin, otp
                         )
                         .observeOn(AndroidSchedulers.mainThread())
                         .subscribe(result -> {
@@ -159,6 +166,14 @@ public class OpenSavingViewModel extends ViewModel {
                                 emitState();
                                 openSuccessEvent.setValue(result.getData());
                             } else {
+                                String error = result.getErrorCode();
+                                if ("OTP_REQUIRED".equals(error) || "OTP_INVALID".equals(error) || "OTP_EXPIRED".equals(error)) {
+                                    emitState();
+                                    savingsOtpEvent.setValue(new SavingsOtpPrompt(result.getMessage(),
+                                            code -> executeOpen(accountId, term, principal, pin, code),
+                                            () -> executeOpen(accountId, term, principal, pin, null)));
+                                    return;
+                                }
                                 if (isPinErrorCode(result.getErrorCode())) {
                                     pinRequiredOverride = true;
                                     hasTransactionPin = true;

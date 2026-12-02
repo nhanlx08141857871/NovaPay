@@ -250,7 +250,7 @@ public class SecuritySettingsFragment extends BaseFragment<FragmentSecuritySetti
 
         viewModel.getPinVerifiedForEkycEvent().observe(getViewLifecycleOwner(), verifiedPin -> {
             if (verifiedPin != null && !verifiedPin.isEmpty()) {
-                openEkycUpdateCamera(false, verifiedPin);
+                openEkycUpdateCamera(verifiedPin);
             }
         });
     }
@@ -395,60 +395,11 @@ public class SecuritySettingsFragment extends BaseFragment<FragmentSecuritySetti
         if (latestState == null) {
             return;
         }
-        boolean canBiometric = biometricHelper.canAuthenticate(requireContext());
-        SecurityStatus pinStatus = latestState.getSecurityStatus();
-        boolean hasPin = pinStatus.hasTransactionPin();
-
-        if (!canBiometric && !hasPin) {
-            showSnackbar(getString(R.string.core_security_ekyc_auth_unavailable));
+        if (!latestState.getSecurityStatus().hasTransactionPin()) {
+            showSnackbar(getString(R.string.core_security_ekyc_pin_setup_required));
             return;
         }
-        if (canBiometric && hasPin) {
-            CharSequence[] options = {
-                    getString(R.string.core_security_ekyc_auth_biometric),
-                    getString(R.string.core_security_ekyc_auth_pin)
-            };
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle(R.string.core_security_ekyc_auth_title)
-                    .setItems(options, (dialog, which) -> {
-                        if (which == 0) {
-                            authenticateBiometricForEkycUpdate();
-                        } else {
-                            promptTransactionPinForEkycUpdate();
-                        }
-                    })
-                    .setNegativeButton(R.string.core_saving_settle_cancel, null)
-                    .show();
-            return;
-        }
-        if (canBiometric) {
-            authenticateBiometricForEkycUpdate();
-        } else {
-            promptTransactionPinForEkycUpdate();
-        }
-    }
-
-    private void authenticateBiometricForEkycUpdate() {
-        biometricHelper.authenticate(
-                this,
-                getString(R.string.core_security_ekyc_auth_title),
-                getString(R.string.core_security_ekyc_auth_subtitle),
-                new BiometricHelper.AuthCallback() {
-                    @Override
-                    public void onAuthSucceeded() {
-                        if (isAdded()) {
-                            openEkycUpdateCamera(true, null);
-                        }
-                    }
-
-                    @Override
-                    public void onAuthError(int errorCode, @NonNull String message) {
-                        if (isAdded() && !message.isEmpty()) {
-                            showSnackbar(message);
-                        }
-                    }
-                }
-        );
+        promptTransactionPinForEkycUpdate();
     }
 
     private void promptTransactionPinForEkycUpdate() {
@@ -477,11 +428,10 @@ public class SecuritySettingsFragment extends BaseFragment<FragmentSecuritySetti
                 .show();
     }
 
-    private void openEkycUpdateCamera(boolean biometricPassed, @Nullable String verifiedPin) {
+    private void openEkycUpdateCamera(@Nullable String verifiedPin) {
         Bundle args = new Bundle();
         args.putString("mode", Constants.EKYC_MODE_UPDATE);
         args.putString(Constants.BUNDLE_EKYC_MODE, Constants.EKYC_MODE_UPDATE);
-        args.putBoolean(Constants.BUNDLE_BIOMETRIC_PASSED, biometricPassed);
         if (verifiedPin != null && !verifiedPin.isEmpty()) {
             args.putString(Constants.BUNDLE_TRANSACTION_PIN, verifiedPin);
         }

@@ -132,7 +132,8 @@ public class OtpVerificationDialogFragment extends AppCompatDialogFragment {
             String code = binding.etOtpCode.getText() != null
                     ? binding.etOtpCode.getText().toString()
                     : "";
-            viewModel.confirmOtp(code);
+            viewModel.confirmOtp(code, binding.etTransactionPin.getText() == null
+                    ? "" : binding.etTransactionPin.getText().toString());
         });
 
         observeViewModel();
@@ -141,6 +142,7 @@ public class OtpVerificationDialogFragment extends AppCompatDialogFragment {
         draftId = args != null ? args.getString(Constants.BUNDLE_DRAFT_ID, "") : "";
         boolean requiresFace = args != null && args.getBoolean(ARG_REQUIRES_FACE, false);
         boolean requiresBiometric = args != null && args.getBoolean(ARG_REQUIRES_BIOMETRIC, false);
+        binding.tilTransactionPin.setVisibility(requiresBiometric ? View.VISIBLE : View.GONE);
         long otpExpiresAtMs = args != null ? args.getLong(Constants.BUNDLE_OTP_EXPIRES_AT_EPOCH_MS, 0L) : 0L;
 
         viewModel.initialize(draftId, requiresFace, requiresBiometric, otpExpiresAtMs);

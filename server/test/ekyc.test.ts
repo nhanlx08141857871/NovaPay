@@ -144,16 +144,16 @@ describe("eKYC Photo Update & Pre-Camera PIN Verification", () => {
     assert.deepEqual(await okRes.json(), { ok: true });
   });
 
-  it("requires biometric or valid PIN before updating eKYC photo", async () => {
+  it("requires a server-verified PIN before updating eKYC photo", async () => {
     harness = await createEkycHarness();
 
     const missingAuthRes = await fetch(`${harness.baseUrl}/ekyc/update-photo`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ imageBase64: NEW_VALID_JPEG_BASE64 }),
+      body: JSON.stringify({ imageBase64: NEW_VALID_JPEG_BASE64, biometricPassed: true }),
     });
     assert.equal(missingAuthRes.status, 400);
-    assert.equal(((await missingAuthRes.json()) as { error: string }).error, "BIOMETRIC_OR_PIN_REQUIRED");
+    assert.equal(((await missingAuthRes.json()) as { error: string }).error, "PIN_REQUIRED");
 
     const wrongPinRes = await fetch(`${harness.baseUrl}/ekyc/update-photo`, {
       method: "POST",
@@ -182,7 +182,7 @@ describe("eKYC Photo Update & Pre-Camera PIN Verification", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         imageBase64: NEW_VALID_JPEG_BASE64,
-        biometricPassed: true,
+        transactionPin: "246810",
       }),
     });
     assert.equal(mismatchRes.status, 400);
@@ -222,7 +222,7 @@ describe("eKYC Photo Update & Pre-Camera PIN Verification", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         imageBase64: NEW_VALID_JPEG_BASE64,
-        biometricPassed: true,
+        transactionPin: "246810",
       }),
     });
     assert.equal(placeholderRes.status, 403);
@@ -239,7 +239,7 @@ describe("eKYC Photo Update & Pre-Camera PIN Verification", () => {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         imageBase64: NEW_VALID_JPEG_BASE64,
-        biometricPassed: true,
+        transactionPin: "246810",
       }),
     });
     assert.equal(unverifiedRes.status, 400);
@@ -261,14 +261,14 @@ describe("eKYC Photo Update & Pre-Camera PIN Verification", () => {
     assert.deepEqual(await res.json(), { status: "PENDING" });
 
     assert.equal(
-      harness.db.getRaw("ekyc_images/uid_cust_verified")?.imageBase64,
+      harness.db.getRaw("ekyc_images/uid_cust_verified")?.pendingImageBase64,
       NEW_VALID_JPEG_BASE64
     );
     const updatedUser = harness.db.getRaw("users/uid_cust_verified");
     const ekycObj = updatedUser?.ekyc as { status: string; verifiedBy: unknown; verifiedAt: unknown };
     assert.equal(ekycObj.status, "PENDING");
-    assert.equal(ekycObj.verifiedBy, null);
-    assert.equal(ekycObj.verifiedAt, null);
+    assert.equal(ekycObj.verifiedBy, "uid_officer");
+    assert.equal(harness.db.getRaw("ekyc_images/uid_cust_verified")?.imageBase64, VALID_JPEG_BASE64);
 
     const audits = harness.db.listCollection("audit_logs");
     assert.equal(audits.length, 1);
@@ -277,5 +277,20 @@ describe("eKYC Photo Update & Pre-Camera PIN Verification", () => {
     const notifs = harness.db.listCollection("users/uid_cust_verified/notifications");
     assert.equal(notifs.length, 1);
     assert.equal(notifs[0].data.category, "EKYC");
+
+    const pendingReviewId = harness.db.getRaw("ekyc_images/uid_cust_verified")?.pendingReviewId;
+    assert.equal(typeof pendingReviewId, "string");
+    harness.setActor("uid_officer", "OFFICER");
+    const review = (decision: string, reviewId?: unknown) => fetch(`${harness.baseUrl}/ekyc/review`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ uid: "uid_cust_verified", decision, pendingReviewId: reviewId }),
+    });
+    assert.equal((await review("VERIFIED")).status, 409);
+    assert.equal((await review("REJECTED", pendingReviewId)).status, 200);
+    const restored = harness.db.getRaw("ekyc_images/uid_cust_verified");
+    assert.equal(restored?.imageBase64, VALID_JPEG_BASE64);
+    assert.equal(restored?.pendingImageBase64, null);
+    assert.equal((harness.db.getRaw("users/uid_cust_verified")?.ekyc as { status: string }).status, "VERIFIED");
   });
 });
