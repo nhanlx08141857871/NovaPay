@@ -118,7 +118,9 @@ async function geminiRejectionCategory(response: Response): Promise<string> {
       /api key|api_key/i.test(message)) {
     return "API_KEY";
   }
-  if (/location|region|country/i.test(message)) {
+  if (reasons.includes("LOCATION_NOT_SUPPORTED") ||
+      /(?:location|region|country).{0,80}(?:not supported|unsupported|not available)/i.test(message) ||
+      /(?:not supported|unsupported|not available).{0,80}(?:location|region|country)/i.test(message)) {
     return "LOCATION";
   }
   if (/billing|payment|prepay/i.test(message) || error?.status === "FAILED_PRECONDITION") {
@@ -302,6 +304,12 @@ export function createFaceCheckService(deps?: FaceCheckServiceDeps): FaceCheckSe
             throw new FaceCheckUnavailableError(
               `GEMINI_HTTP_${response.status}`,
               "Dịch vụ đối chiếu không đọc được ảnh. Hãy chụp lại. Nếu vẫn lỗi, nhờ nhân viên kiểm tra ảnh eKYC gốc."
+            );
+          }
+          if (category === "LOCATION") {
+            throw new FaceCheckUnavailableError(
+              `GEMINI_HTTP_${response.status}`,
+              "Dịch vụ đối chiếu khuôn mặt chưa khả dụng tại khu vực máy chủ. Vui lòng liên hệ hỗ trợ."
             );
           }
           throw new FaceCheckUnavailableError(

@@ -391,4 +391,21 @@ describe("Gemini FaceCheck Service", () => {
       (err: unknown) => err instanceof FaceCheckUnavailableError && err.reasonCode === "FACE_CAPTURE_INVALID"
     );
   });
+
+  it("reports a Gemini location restriction without returning the upstream message", async () => {
+    const svc = createFaceCheckService({
+      apiKey: "gemini-key",
+      fetchFn: async () => Response.json({
+        error: { status: "FAILED_PRECONDITION", message: "User location is not supported for the API use." },
+      }, { status: 400 }),
+    });
+    await assert.rejects(
+      () => svc.verifyFaceMatch(referenceJpeg, liveJpeg),
+      (err: unknown) =>
+        err instanceof FaceCheckUnavailableError &&
+        err.reasonCode === "GEMINI_HTTP_400" &&
+        err.message.includes("khu vực máy chủ") &&
+        !err.message.includes("FAILED_PRECONDITION")
+    );
+  });
 });
