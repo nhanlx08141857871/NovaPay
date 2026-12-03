@@ -19,8 +19,8 @@ import io.reactivex.rxjava3.core.Observable;
 import io.reactivex.rxjava3.core.Single;
 
 /**
- * Triển khai SourceAccountRepository sử dụng Optional<AccountRepository> (từ Module A sau khi merge)
- * và tự động fallback sang MoneyFirestoreDataSource khi chạy độc lập trên nhánh Module B.
+ * Triển khai SourceAccountRepository sử dụng Optional<AccountRepository> nếu được cung cấp
+ * và tự động fallback sang MoneyFirestoreDataSource khi truy vấn độc lập.
  */
 @Singleton
 public class SourceAccountRepositoryImpl implements SourceAccountRepository {

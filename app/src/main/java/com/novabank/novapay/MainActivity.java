@@ -237,7 +237,7 @@ public class MainActivity extends AppCompatActivity {
         if (className == null) {
             return false;
         }
-        // ProfileFragment và BranchMapFragment dùng chung cho cả Customer & Officer (SPEC_CHOT.md Q4)
+        // ProfileFragment và BranchMapFragment dùng chung cho cả Customer & Officer
         if (className.startsWith("com.novabank.novapay.presentation.customer.branch.")
                 || className.startsWith("com.novabank.novapay.presentation.customer.profile.")) {
             return false;

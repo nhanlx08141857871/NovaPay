@@ -6,7 +6,7 @@ import com.novabank.novapay.R;
 import java.util.List;
 
 /**
- * Đánh giá tiêu chí Liveness chuẩn SPEC_CHOT.md Q2:
+ * Đánh giá tiêu chí nhận diện khuôn mặt sống (Liveness) trên thiết bị:
  * - Đúng 1 khuôn mặt trong khung hình.
  * - Mở cả hai mắt (leftEyeOpenProbability >= 0.7f && rightEyeOpenProbability >= 0.7f).
  * - Nhìn thẳng chính diện (|EulerY| <= 15f && |EulerZ| <= 15f).

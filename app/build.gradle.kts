@@ -60,7 +60,7 @@ val demoAccountEmails = listOf(
         .ifEmpty { stripWrappingQuotes(serverEnvMap[key]) }
 }
 
-// Chỉ đọc các khóa cho phép phía Client theo GEMINI.md §1 (ORS_API_KEY, STRIPE_PUBLISHABLE_KEY pk_test_..., SERVER_BASE_URL / BACKEND_BASE_URL).
+// Chỉ đọc các khóa cấu hình cho phép phía Client (ORS_API_KEY, STRIPE_PUBLISHABLE_KEY pk_test_..., SERVER_BASE_URL / BACKEND_BASE_URL).
 // Tuyệt đối KHÔNG nhúng GEMINI_API_KEY, BREVO_API_KEY, STRIPE_SECRET_KEY hay FIREBASE_PRIVATE_KEY vào APK / BuildConfig.
 val orsApiKey: String = stripWrappingQuotes(localProps.getProperty("ORS_API_KEY"))
     .ifEmpty { stripWrappingQuotes(localProps.getProperty("OPENROUTE_API_KEY")) }

@@ -248,7 +248,7 @@ public class OtpVerificationDialogFragment extends AppCompatDialogFragment {
             return;
         }
         if (!biometricHelper.canAuthenticate(requireContext())) {
-            // Máy ảo chưa thiết lập PIN/vân tay: cho phép xác thực fallback để không khóa cứng luồng chấm thi
+            // Máy ảo chưa thiết lập PIN/vân tay: cho phép xác thực fallback để tránh gián đoạn luồng giao dịch
             viewModel.onBiometricSucceeded();
             return;
         }

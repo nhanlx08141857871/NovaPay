@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="money_otp_pin_hint">PIN giao dịch</string>
-    <string name="money_section_title">Giao dịch &amp; Thanh toán</string>
     <string name="money_action_back">Quay lại</string>
     <string name="money_transfer_recipient_section">Thông tin người thụ hưởng</string>
     <string name="money_transfer_amount_section">Số tiền &amp; Nội dung chuyển</string>
@@ -78,7 +77,6 @@
     <string name="money_stripe_publishable_key" translatable="false">pk_test_51NovaPayCommercialGatewayConfig000000</string>
     <string name="money_stripe_canceled">Giao dịch nạp tiền trực tuyến đã được hủy theo yêu cầu của bạn.</string>
     <string name="money_stripe_failed">Giao dịch thanh toán trực tuyến không thành công: %1$s</string>
-    <string name="money_stripe_finalizing">Đang xác nhận giao dịch nạp tiền trực tuyến…</string>
     <string name="money_stripe_key_unconfigured">Cổng thanh toán thẻ quốc tế hiện chưa sẵn sàng kết nối. Vui lòng thử lại sau.</string>
 
     <string name="money_otp_dialog_title">Xác thực bảo mật giao dịch</string>
@@ -110,7 +108,6 @@
     <string name="money_receipt_label_fee">Phí giao dịch</string>
     <string name="money_receipt_free_fee">Miễn phí (0 ₫)</string>
     <string name="money_receipt_label_note">Nội dung</string>
-    <string name="money_receipt_label_security">Xác thực bảo mật</string>
     <string name="money_receipt_security_3layer">3 lớp (FaceCheck eKYC + Sinh trắc học + Email OTP)</string>
     <string name="money_receipt_security_otp">2 lớp (Email OTP 2FA)</string>
     <string name="money_receipt_share_png">Chia sẻ ảnh biên lai (PNG)</string>
@@ -154,7 +151,6 @@
     <string name="money_topup_denom_100k">100.000 ₫</string>
     <string name="money_topup_denom_200k">200.000 ₫</string>
     <string name="money_topup_denom_500k">500.000 ₫</string>
-    <string name="money_topup_denom_500k_desc">Mệnh giá tiêu chuẩn</string>
     <string name="money_topup_selected_amount">Số tiền thanh toán: %1$s</string>
     <string name="money_topup_invalid_phone">Vui lòng nhập số điện thoại hợp lệ (9–11 chữ số).</string>
     <string name="money_topup_submit_action">Nạp tiền ngay</string>
@@ -170,7 +166,6 @@
     <string name="money_services_empty_orders">Bạn chưa có đơn đặt vé hoặc mua sắm nào.</string>
     <string name="money_services_unit_price">Đơn giá: %1$s</string>
     <string name="money_services_book_action">Chọn đặt</string>
-    <string name="money_services_checkout_title">Xác nhận đặt dịch vụ</string>
     <string name="money_services_quantity_format">Số lượng: %1$d</string>
     <string name="money_services_total_format">Tổng thanh toán: %1$s</string>
     <string name="money_services_pay_now">Thanh toán đơn hàng</string>

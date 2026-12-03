@@ -26,8 +26,8 @@ import dagger.hilt.components.SingletonComponent;
 import retrofit2.Retrofit;
 
 /**
- * Hilt DI Module độc quyền của Phân hệ B.
- * Khai báo @BindsOptionalOf AccountRepository để biên dịch độc lập trước khi merge với Phân hệ A.
+ * Hilt DI Module cho phân hệ giao dịch, thanh toán và tiện ích.
+ * Khai báo @BindsOptionalOf AccountRepository cho tùy chọn nguồn tài khoản thanh toán.
  */
 @Module
 @InstallIn(SingletonComponent.class)

@@ -45,7 +45,6 @@
     <string name="core_home_action_bills">Hóa đơn</string>
     <string name="core_home_action_topup">Nạp ĐT</string>
     <string name="core_home_action_services">Dịch vụ</string>
-    <string name="core_home_action_history">Lịch sử GD</string>
     <string name="core_home_action_branches">Chi nhánh</string>
     <string name="core_home_action_chatbot">Trợ lý AI</string>
     <string name="core_home_action_profile">Hồ sơ</string>
@@ -82,7 +81,6 @@
     <string name="core_account_status_frozen">Tạm khóa</string>
     <string name="core_account_status_closed">Đã đóng</string>
     <string name="core_account_number_label">Số tài khoản</string>
-    <string name="core_account_status_label">Trạng thái</string>
     <string name="core_account_balance_label">Số dư hiện tại</string>
     <string name="core_account_outstanding_label">Dư nợ còn lại</string>
 
@@ -130,14 +128,11 @@
     <string name="core_history_empty">Không có bút toán giao dịch nào trong khoảng thời gian đã chọn.</string>
 
     <string name="core_profile_title">Hồ sơ cá nhân</string>
-    <string name="core_profile_full_name">Họ và tên</string>
     <string name="core_profile_email">Email</string>
     <string name="core_profile_national_id">Số CCCD/CMND</string>
     <string name="core_profile_dob">Ngày sinh</string>
-    <string name="core_profile_role">Vai trò</string>
     <string name="core_profile_role_customer">Khách hàng</string>
     <string name="core_profile_role_officer">Nhân viên ngân hàng</string>
-    <string name="core_profile_ekyc_status">Trạng thái eKYC</string>
     <string name="core_profile_ekyc_verified">Đã xác thực eKYC</string>
     <string name="core_profile_ekyc_pending">Đang chờ duyệt eKYC</string>
     <string name="core_profile_ekyc_rejected">eKYC bị từ chối</string>
@@ -202,7 +197,6 @@
     <string name="core_notif_permission_rationale">Bật quyền thông báo để nhận cảnh báo biến động số dư và bảo mật ngay lập tức.</string>
     <string name="core_notif_permission_allow">Cho phép</string>
 
-    <string name="core_home_action_open_saving">Mở tiết kiệm</string>
     <string name="core_home_open_saving_cta">+ Mở sổ mới</string>
     <string name="core_open_saving_title">Mở sổ tiết kiệm trực tuyến</string>
     <string name="core_open_saving_source_label">Tài khoản thanh toán nguồn (CHECKING)</string>
@@ -308,15 +302,11 @@
     <string name="core_security_ekyc_update_action">Đổi ảnh khuôn mặt eKYC</string>
     <string name="core_security_ekyc_start_action">Thực hiện định danh eKYC</string>
     <string name="core_security_ekyc_pending_disabled">Đang chờ duyệt eKYC</string>
-    <string name="core_security_ekyc_auth_title">Xác thực bảo mật trước khi đổi eKYC</string>
-    <string name="core_security_ekyc_auth_subtitle">Xác nhận danh tính trước khi mở camera cập nhật ảnh eKYC</string>
-    <string name="core_security_ekyc_auth_biometric">Xác thực bằng Sinh trắc học</string>
     <string name="core_security_ekyc_auth_pin">Xác thực bằng Mã PIN giao dịch</string>
     <string name="core_security_ekyc_auth_pin_desc">Nhập mã PIN giao dịch 6 số để mở camera đối chiếu và cập nhật ảnh khuôn mặt eKYC.</string>
     <string name="core_security_ekyc_auth_pin_hint">Mã PIN giao dịch (6 chữ số)</string>
     <string name="core_security_ekyc_auth_pin_confirm">Xác nhận &amp; Mở camera</string>
     <string name="core_security_ekyc_auth_pin_invalid_format">Vui lòng nhập đủ 6 chữ số mã PIN giao dịch.</string>
-    <string name="core_security_ekyc_auth_unavailable">Thiết bị chưa bật sinh trắc học hoặc khóa màn hình và tài khoản chưa cài mã PIN giao dịch. Vui lòng thiết lập mã PIN giao dịch 6 số phía trên trước.</string>
     <string name="core_security_ekyc_auth_required">Vui lòng hoàn tất xác thực sinh trắc học hoặc mã PIN giao dịch trước khi đổi ảnh eKYC.</string>
 
     <string name="core_history_account_filter_hint">Lọc theo tài khoản</string>

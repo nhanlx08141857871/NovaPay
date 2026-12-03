@@ -1,7 +1,7 @@
 # NovaPay — Nền Tảng Ngân Hàng Số Toàn Diện (Mobile Banking)
 
 [![Platform](https://img.shields.io/badge/Android-Java%2017%20%7C%20API%2026--35-0F172A?logo=android&logoColor=white)](app/build.gradle.kts)
-[![Design](https://img.shields.io/badge/UI-Clean%20Fintech%20Minimalism%20%7C%20Material%203-059669)](GEMINI.md)
+[![Design](https://img.shields.io/badge/UI-Clean%20Fintech%20Minimalism%20%7C%20Material%203-059669)](app/src/main/res/values/themes.xml)
 [![Backend](https://img.shields.io/badge/Cloud%20API-Node.js%2020%20%2B%20TypeScript-339933?logo=node.js&logoColor=white)](server/package.json)
 [![Hosting](https://img.shields.io/badge/Deployed-Render%20HTTPS%20%7C%20%2Fhealth-46E3B7?logo=render&logoColor=black)](server/src/index.ts)
 [![Payments](https://img.shields.io/badge/Payments-Stripe%20PaymentSheet-635BFF?logo=stripe&logoColor=white)](server/src/routes/payments.ts)
@@ -88,7 +88,7 @@ NovaPay vận hành trên kiến trúc **Hybrid Cloud** kết hợp **Clean Arch
 
 ```text
 ┌───────────────────────────────────────────────────────────────────────────┐
-│               ANDROID NATIVE CLIENT (100% Java 17 | 359 Files)            │
+│               ANDROID NATIVE CLIENT (100% Java 17 | 357 Files)            │
 │  Presentation : MVVM + Material 3 + ViewBinding + Navigation (novapay://) │
 │  Domain       : Pure Java 17 Models (long VND, Instant), Repos, UseCases  │
 │  Data         : Firestore SnapshotListeners + Retrofit 2 + Hilt Modules   │
@@ -276,13 +276,13 @@ npm run seed
 
 ```text
 NovaPay/
-├── app/                                # Ứng dụng Android Native (100% Java 17 — 359 tệp .java, 53 XML Layouts)
+├── app/                                # Ứng dụng Android Native (100% Java 17 — 357 tệp .java, 53 XML Layouts)
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/novabank/novapay/
 │       │   │   ├── core/               # AppResult, UiState, SingleLiveEvent, Hilt DI, Biometric, Keystore,
 │       │   │   │                       # SessionManager, BalanceAlertSubscriber, SystemNotificationHelper, PDF/QR Utils
-│       │   │   ├── domain/             # Pure Java 17: Models (long VND, Instant), 17 Repository Interfaces, 57 UseCases
+│       │   │   ├── domain/             # Pure Java 17: Models (long VND, Instant), 17 Repository Interfaces, 56 UseCases
 │       │   │   ├── data/               # Retrofit APIs, Firestore DataSources, DTOs, Mappers, 17 RepositoryImpls
 │       │   │   └── presentation/       # 28 màn hình MVVM (Auth, eKYC/FaceCheck, Customer, Notifications, Security, Officer)
 │       │   ├── res/                    # Material 3 Layouts, 3 Navigation Sub-graphs, Strings phân tách theo Module
@@ -299,14 +299,10 @@ NovaPay/
 │   ├── DE_BAI.md & FinalProject_2026_2027.pdf          # Đề bài đồ án cuối kỳ môn Phát triển Ứng dụng Di động
 │   ├── MARKING.md & Marking.pdf                        # Bảng tiêu chí chấm điểm chi tiết (10/10)
 │   ├── Ke_hoach_phan_chia_cong_viec_NovaPay_Ban_3.pdf  # Kế hoạch phân chia công việc nhóm
-│   ├── PHAN_TICH.md                                    # Phân tích nghiệp vụ & phân công chi tiết
-│   ├── SPEC_CHOT.md                                    # Đặc tả kiến trúc & quy tắc nghiệp vụ cốt lõi
 │   ├── TEST_ACCOUNTS.md                                # Hướng dẫn 4 tài khoản Gmail thật & mã dữ liệu kiểm thử nhanh
 │   └── diagrams/                                       # 8 tệp sơ đồ PlantUML cốt lõi (.puml)
 ├── BaoCao_NovaPay.docx                 # Báo cáo đồ án cuối kỳ (bản Word nộp môn học)
-├── SUABAOCAO.md                        # Bản rà soát chi tiết các mục cần chỉnh sửa trong báo cáo
 ├── demo.md                             # Kịch bản kiểm thử và trình diễn ứng dụng
-├── GEMINI.md                           # Quy chuẩn kỹ thuật bắt buộc của dự án (Single Source of Truth)
 ├── firestore.rules                     # Quy tắc phân quyền bảo mật Cloud Firestore
 └── firestore.indexes.json              # Cấu hình 5 Composite Indexes tối ưu truy vấn Firestore
 ```

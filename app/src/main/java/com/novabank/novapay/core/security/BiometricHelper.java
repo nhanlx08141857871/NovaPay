@@ -14,7 +14,7 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 
 /**
- * Hỗ trợ xác thực sinh trắc học chuẩn SPEC_CHOT.md Q1:
+ * Hỗ trợ xác thực sinh trắc học thiết bị:
  * Sử dụng BIOMETRIC_STRONG | DEVICE_CREDENTIAL để tự động fallback về PIN/Pattern/Mật khẩu
  * trên máy ảo hoặc thiết bị không có cảm biến vân tay (TUYỆT ĐỐI không gọi setNegativeButtonText).
  */

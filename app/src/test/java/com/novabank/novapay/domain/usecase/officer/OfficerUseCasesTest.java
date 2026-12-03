@@ -82,11 +82,6 @@ public class OfficerUseCasesTest {
         }
 
         @Override
-        public Single<AppResult<String>> getEkycImageBase64(String uid) {
-            return Single.just(AppResult.success(null));
-        }
-
-        @Override
         public Single<AppResult<String>> reviewEkyc(String uid, String decision, String pendingReviewId) {
             lastReviewDecision = decision;
             return Single.just(AppResult.success(decision));

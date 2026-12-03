@@ -14,7 +14,6 @@
     <string name="officer_action_logout">Đăng xuất</string>
     <string name="officer_action_back">Quay lại</string>
     <string name="officer_action_cancel">Hủy</string>
-    <string name="officer_action_confirm">Xác nhận</string>
     <string name="officer_action_save">Lưu thay đổi</string>
     <string name="officer_action_close">Đóng</string>
 
@@ -177,7 +176,6 @@
     <string name="map_distance_meters_format">%1$d m • ~%2$d phút đi bộ</string>
     <string name="map_distance_km_format">%1$.2f km • ~%2$d phút đi bộ</string>
     <string name="map_open_hours_format">Giờ mở cửa: %1$s</string>
-    <string name="map_phone_format">Hotline: %1$s</string>
     <string name="map_recenter_action">Định vị lại</string>
     <string name="map_branches_empty_title">Chưa có dữ liệu chi nhánh</string>
     <string name="map_branches_empty_subtitle">Hiện chưa có chi nhánh hoặc cây ATM nào được cấu hình.</string>

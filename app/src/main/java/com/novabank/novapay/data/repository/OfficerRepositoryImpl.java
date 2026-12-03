@@ -336,30 +336,6 @@ public final class OfficerRepositoryImpl implements OfficerRepository {
     }
 
     @Override
-    public Single<AppResult<String>> getEkycImageBase64(String uid) {
-        return Single.<AppResult<String>>create(emitter -> firestore.collection("ekyc_images")
-                .document(uid)
-                .get()
-                .addOnSuccessListener(doc -> {
-                    if (emitter.isDisposed()) {
-                        return;
-                    }
-                    String base64 = doc.exists() ? doc.getString("imageBase64") : null;
-                    emitter.onSuccess(AppResult.success(base64));
-                })
-                .addOnFailureListener(error -> {
-                    if (!emitter.isDisposed()) {
-                        emitter.onSuccess(AppResult.error(
-                                "FIRESTORE_ERROR",
-                                error.getMessage() != null
-                                        ? error.getMessage()
-                                        : "Không thể tải ảnh eKYC."
-                        ));
-                    }
-                })).subscribeOn(Schedulers.io());
-    }
-
-    @Override
     public Single<AppResult<String>> reviewEkyc(String uid, String decision, String pendingReviewId) {
         return officerApi.reviewEkyc(new EkycReviewRequestDto(uid, decision, pendingReviewId))
                 .map(dto -> AppResult.success(dto.getStatus()))

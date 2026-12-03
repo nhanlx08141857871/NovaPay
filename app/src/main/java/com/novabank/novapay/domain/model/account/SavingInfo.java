@@ -25,7 +25,7 @@ public final class SavingInfo {
     }
 
     /**
-     * Tính tiền lãi dự kiến hàng tháng kiểu long theo công thức bắt buộc tại GEMINI.md:
+     * Tính tiền lãi dự kiến hàng tháng kiểu long (VNĐ, làm tròn xuống số nguyên) theo công thức:
      * monthlyProfit = floor((balance * annualRate) / (12.0 * 100.0))
      */
     public static long calculateMonthlyProfit(long balance, double annualRate) {
