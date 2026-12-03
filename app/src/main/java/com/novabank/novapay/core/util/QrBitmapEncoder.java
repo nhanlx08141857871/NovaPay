@@ -109,31 +109,25 @@ public final class QrBitmapEncoder {
         }
         boolean[][] matrix = encodeMatrix(content);
         int matrixSize = matrix.length;
-        int scale = Math.max(1, sizePx / matrixSize);
-        int rawSize = matrixSize * scale;
-        int[] pixels = new int[rawSize * rawSize];
+        int bitmapSize = Math.max(sizePx, matrixSize);
+        int scale = bitmapSize / matrixSize;
+        int offset = (bitmapSize - matrixSize * scale) / 2;
+        int[] pixels = new int[bitmapSize * bitmapSize];
+        Arrays.fill(pixels, Color.WHITE);
 
         for (int mr = 0; mr < matrixSize; mr++) {
             for (int mc = 0; mc < matrixSize; mc++) {
                 int color = matrix[mr][mc] ? Color.BLACK : Color.WHITE;
-                int yBase = mr * scale;
-                int xBase = mc * scale;
+                int yBase = offset + mr * scale;
+                int xBase = offset + mc * scale;
                 for (int dy = 0; dy < scale; dy++) {
-                    int rowOffset = (yBase + dy) * rawSize + xBase;
+                    int rowOffset = (yBase + dy) * bitmapSize + xBase;
                     Arrays.fill(pixels, rowOffset, rowOffset + scale, color);
                 }
             }
         }
 
-        Bitmap crisp = Bitmap.createBitmap(pixels, rawSize, rawSize, Bitmap.Config.ARGB_8888);
-        if (rawSize == sizePx) {
-            return crisp;
-        }
-        Bitmap scaled = Bitmap.createScaledBitmap(crisp, sizePx, sizePx, false);
-        if (scaled != crisp) {
-            crisp.recycle();
-        }
-        return scaled;
+        return Bitmap.createBitmap(pixels, bitmapSize, bitmapSize, Bitmap.Config.ARGB_8888);
     }
 
     private static int selectVersion(int byteLength) {
@@ -311,7 +305,9 @@ public final class QrBitmapEncoder {
         }
         for (int i = 0; i < 8; i++) {
             isFunction[8][size - 1 - i] = true;
-            isFunction[size - 1 - i][8] = true;
+            if (i < 7) {
+                isFunction[size - 1 - i][8] = true;
+            }
         }
 
         if (version >= 7) {
@@ -456,20 +452,20 @@ public final class QrBitmapEncoder {
         int bits = ((data << 10) | rem) ^ 0x5412;
 
         for (int i = 0; i <= 5; i++) {
-            modules[8][i] = ((bits >>> i) & 1) != 0;
+            modules[i][8] = ((bits >>> i) & 1) != 0;
         }
-        modules[8][7] = ((bits >>> 6) & 1) != 0;
+        modules[7][8] = ((bits >>> 6) & 1) != 0;
         modules[8][8] = ((bits >>> 7) & 1) != 0;
-        modules[7][8] = ((bits >>> 8) & 1) != 0;
+        modules[8][7] = ((bits >>> 8) & 1) != 0;
         for (int i = 9; i < 15; i++) {
-            modules[14 - i][8] = ((bits >>> i) & 1) != 0;
+            modules[8][14 - i] = ((bits >>> i) & 1) != 0;
         }
 
         for (int i = 0; i < 8; i++) {
-            modules[size - 1 - i][8] = ((bits >>> i) & 1) != 0;
+            modules[8][size - 1 - i] = ((bits >>> i) & 1) != 0;
         }
         for (int i = 8; i < 15; i++) {
-            modules[8][size - 15 + i] = ((bits >>> i) & 1) != 0;
+            modules[size - 15 + i][8] = ((bits >>> i) & 1) != 0;
         }
     }
 

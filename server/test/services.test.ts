@@ -232,6 +232,10 @@ describe("Stripe Service", () => {
 });
 
 describe("Gemini FaceCheck Service", () => {
+  // Marker-only fixtures exercise request construction without sending any images over the network.
+  const referenceJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0xff, 0xd9]).toString("base64");
+  const liveJpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0, 0xff, 0xd9]).toString("base64");
+
   it("strips optional data:image base64 prefixes", () => {
     assert.equal(
       stripBase64DataUrlPrefix("  data:image/jpeg;base64,/9j/4AAQ==  "),
@@ -273,7 +277,10 @@ describe("Gemini FaceCheck Service", () => {
       },
     });
 
-    const res = await svc.verifyFaceMatch("data:image/jpeg;base64,REF_FACE_IMG", "LIVE_FACE_IMG");
+    const res = await svc.verifyFaceMatch(
+      `data:image/jpeg;base64,${referenceJpeg.slice(0, 4)}\n${referenceJpeg.slice(4)}`,
+      liveJpeg.replace(/=+$/, "")
+    );
     assert.equal(res.matched, true);
     assert.equal(res.manualAuditRequired, false);
     assert.equal(res.confidence, 0.91);
@@ -287,8 +294,8 @@ describe("Gemini FaceCheck Service", () => {
     const contents = capturedBody.contents as Array<{ parts: Array<Record<string, unknown>> }>;
     const inlineParts = contents[0].parts.filter((p) => p.inline_data !== undefined);
     assert.equal(inlineParts.length, 2);
-    assert.deepEqual(inlineParts[0].inline_data, { mime_type: "image/jpeg", data: "REF_FACE_IMG" });
-    assert.deepEqual(inlineParts[1].inline_data, { mime_type: "image/jpeg", data: "LIVE_FACE_IMG" });
+    assert.deepEqual(inlineParts[0].inline_data, { mime_type: "image/jpeg", data: referenceJpeg });
+    assert.deepEqual(inlineParts[1].inline_data, { mime_type: "image/jpeg", data: liveJpeg });
   });
 
   it("rejects when matched is false or confidence < 0.80 and preserves Vietnamese reason", () => {
@@ -317,13 +324,26 @@ describe("Gemini FaceCheck Service", () => {
     );
   });
 
-  it("throws FaceCheckUnavailableError (HTTP 503) instead of auto-passing on HTTP 429, missing key, or timeout", async () => {
+  it("fails closed on HTTP 400, HTTP 429, a missing key, or a timeout", async () => {
+    const rejectedSvc = createFaceCheckService({
+      apiKey: "gemini-key",
+      fetchFn: async () => new Response("Invalid argument", { status: 400 }),
+    });
+    await assert.rejects(
+      () => rejectedSvc.verifyFaceMatch(referenceJpeg, liveJpeg),
+      (err: unknown) =>
+        err instanceof FaceCheckUnavailableError &&
+        err.statusCode === 503 &&
+        err.reasonCode === "GEMINI_HTTP_400" &&
+        err.message.includes("không chấp nhận yêu cầu")
+    );
+
     const quotaSvc = createFaceCheckService({
       apiKey: "gemini-key",
       fetchFn: async () => new Response("Too Many Requests", { status: 429 }),
     });
     await assert.rejects(
-      () => quotaSvc.verifyFaceMatch("REF_FACE", "LIVE_FACE"),
+      () => quotaSvc.verifyFaceMatch(referenceJpeg, liveJpeg),
       (err: unknown) =>
         err instanceof FaceCheckUnavailableError &&
         err.statusCode === 503 &&
@@ -332,7 +352,7 @@ describe("Gemini FaceCheck Service", () => {
 
     const noKeySvc = createFaceCheckService({ apiKey: "" });
     await assert.rejects(
-      () => noKeySvc.verifyFaceMatch("REF_FACE", "LIVE_FACE"),
+      () => noKeySvc.verifyFaceMatch(referenceJpeg, liveJpeg),
       (err: unknown) =>
         err instanceof FaceCheckUnavailableError &&
         err.statusCode === 503 &&
@@ -352,11 +372,23 @@ describe("Gemini FaceCheck Service", () => {
         }),
     });
     await assert.rejects(
-      () => timeoutSvc.verifyFaceMatch("REF_FACE", "LIVE_FACE"),
+      () => timeoutSvc.verifyFaceMatch(referenceJpeg, liveJpeg),
       (err: unknown) =>
         err instanceof FaceCheckUnavailableError &&
         err.statusCode === 503 &&
         err.reasonCode === "GEMINI_TIMEOUT"
+    );
+  });
+
+  it("rejects malformed stored and captured JPEGs before sending a request", async () => {
+    const svc = createFaceCheckService({
+      apiKey: "gemini-key",
+      fetchFn: async () => assert.fail("Malformed image reached Gemini"),
+    });
+    await assert.rejects(() => svc.verifyFaceMatch("not-a-jpeg", liveJpeg), EkycFaceNotFoundError);
+    await assert.rejects(
+      () => svc.verifyFaceMatch(referenceJpeg, "/9j/4A=="),
+      (err: unknown) => err instanceof FaceCheckUnavailableError && err.reasonCode === "FACE_CAPTURE_INVALID"
     );
   });
 });

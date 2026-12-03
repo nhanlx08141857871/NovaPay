@@ -90,6 +90,49 @@ export function isPlaceholderOrEmptyEkycImage(rawBase64: string): boolean {
   return !cleaned || cleaned === SAMPLE_SEED_PLACEHOLDER_BASE64;
 }
 
+function normalizeFaceJpeg(raw: string): string | null {
+  const base64 = stripBase64DataUrlPrefix(raw).replace(/\s/g, "");
+  if (!/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length % 4 === 1) {
+    return null;
+  }
+  const image = Buffer.from(base64, "base64");
+  const canonical = image.toString("base64");
+  if (base64 !== canonical && base64 !== canonical.replace(/=+$/, "")) {
+    return null;
+  }
+  if (image.length < 5 || image[0] !== 0xff || image[1] !== 0xd8 ||
+      image[2] !== 0xff || image.lastIndexOf(Buffer.from([0xff, 0xd9])) < 3) {
+    return null;
+  }
+  return canonical;
+}
+
+async function geminiRejectionCategory(response: Response): Promise<string> {
+  const payload = await response.json().catch(() => null) as {
+    error?: { status?: string; message?: string; details?: Array<{ reason?: string }> };
+  } | null;
+  const error = payload?.error;
+  const message = typeof error?.message === "string" ? error.message : "";
+  const reasons = Array.isArray(error?.details) ? error.details.map(detail => detail?.reason) : [];
+  if (reasons.some(reason => typeof reason === "string" && reason.startsWith("API_KEY_")) ||
+      /api key|api_key/i.test(message)) {
+    return "API_KEY";
+  }
+  if (/location|region|country/i.test(message)) {
+    return "LOCATION";
+  }
+  if (/billing|payment|prepay/i.test(message) || error?.status === "FAILED_PRECONDITION") {
+    return "PROJECT_PRECONDITION";
+  }
+  if (/image|jpeg|mime.type|base64|inline.data/i.test(message)) {
+    return "IMAGE";
+  }
+  if (/generation.config|thinking|temperature|schema|system.instruction/i.test(message)) {
+    return "REQUEST_CONFIG";
+  }
+  return error?.status === "INVALID_ARGUMENT" ? "INVALID_ARGUMENT" : "UNKNOWN";
+}
+
 /**
  * Parses Gemini structured JSON output `{"matched": boolean, "confidence": number, "reason"?: string}`
  * (also tolerates legacy `samePerson` boolean key) and enforces `confidence >= confidenceThreshold` (default 0.80).
@@ -161,20 +204,18 @@ export function createFaceCheckService(deps?: FaceCheckServiceDeps): FaceCheckSe
       ekycImageBase64: string,
       liveImageBase64: string
     ): Promise<FaceCheckResult> {
-      const cleanEkyc = stripBase64DataUrlPrefix(ekycImageBase64);
-      const cleanLive = stripBase64DataUrlPrefix(liveImageBase64);
+      const cleanEkyc = normalizeFaceJpeg(ekycImageBase64);
+      const cleanLive = normalizeFaceJpeg(liveImageBase64);
 
-      if (isPlaceholderOrEmptyEkycImage(cleanEkyc)) {
+      if (!cleanEkyc || isPlaceholderOrEmptyEkycImage(cleanEkyc)) {
         throw new EkycFaceNotFoundError();
       }
 
       if (!cleanLive) {
-        return {
-          matched: false,
-          manualAuditRequired: false,
-          confidence: 0,
-          reason: "Ảnh chụp khuôn mặt trực tiếp trống hoặc không hợp lệ.",
-        };
+        throw new FaceCheckUnavailableError(
+          "FACE_CAPTURE_INVALID",
+          "Ảnh chụp khuôn mặt không hợp lệ hoặc bị thiếu dữ liệu. Vui lòng chụp lại."
+        );
       }
 
       if (!apiKey) {
@@ -246,9 +287,28 @@ export function createFaceCheckService(deps?: FaceCheckServiceDeps): FaceCheckSe
         }
 
         if (!response.ok) {
+          const requestRejected = response.status === 400;
+          const category = requestRejected || response.status === 403
+            ? await geminiRejectionCategory(response)
+            : undefined;
+          if (category) {
+            console.warn("[FaceCheck] Gemini rejected request", {
+              model,
+              status: response.status,
+              category,
+            });
+          }
+          if (category === "IMAGE") {
+            throw new FaceCheckUnavailableError(
+              `GEMINI_HTTP_${response.status}`,
+              "Dịch vụ đối chiếu không đọc được ảnh. Hãy chụp lại. Nếu vẫn lỗi, nhờ nhân viên kiểm tra ảnh eKYC gốc."
+            );
+          }
           throw new FaceCheckUnavailableError(
             `GEMINI_HTTP_${response.status}`,
-            "Dịch vụ xác thực khuôn mặt AI tạm thời gián đoạn. Vui lòng thử lại sau."
+            requestRejected
+              ? "Dịch vụ đối chiếu khuôn mặt không chấp nhận yêu cầu. Vui lòng liên hệ hỗ trợ nếu lỗi tiếp diễn."
+              : "Dịch vụ xác thực khuôn mặt AI tạm thời gián đoạn. Vui lòng thử lại sau."
           );
         }
 

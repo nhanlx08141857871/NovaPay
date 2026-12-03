@@ -34,6 +34,34 @@ public class QrBitmapEncoderTest {
     }
 
     @Test
+    public void encodeMatrix_formatInformationUsesBothStandardCopies() {
+        boolean[][] matrix = QrBitmapEncoder.encodeMatrix("1001000003");
+        int[] mLevelFormats = {0x5412, 0x5125, 0x5E7C, 0x5B4B, 0x45F9, 0x40CE, 0x4F97, 0x4AA0};
+        int nearFinder = 0;
+        int farFinders = 0;
+        for (int i = 0; i < 15; i++) {
+            boolean near;
+            if (i < 6) {
+                near = matrix[4 + i][12];
+            } else if (i < 8) {
+                near = matrix[5 + i][12];
+            } else {
+                near = matrix[12][i == 8 ? 11 : 18 - i];
+            }
+            boolean far = i < 8 ? matrix[12][24 - i] : matrix[10 + i][12];
+            nearFinder |= (near ? 1 : 0) << i;
+            farFinders |= (far ? 1 : 0) << i;
+        }
+        assertEquals(nearFinder, farFinders);
+        boolean validFormat = false;
+        for (int format : mLevelFormats) {
+            validFormat |= nearFinder == format;
+        }
+        assertTrue(validFormat);
+        assertTrue(matrix[17][12]);
+    }
+
+    @Test
     public void encodeMatrix_longerPayload_scalesUpVersionAndIsDeterministic() {
         String payload = "novapay://transfer?accountNumber=1001000001&name=NguyenHoangAnh";
         boolean[][] first = QrBitmapEncoder.encodeMatrix(payload);

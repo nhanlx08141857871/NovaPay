@@ -3,7 +3,9 @@ package com.novabank.novapay.presentation.customer.transfer;
 import android.Manifest;
 import android.content.pm.PackageManager;
 import android.media.Image;
+import android.net.Uri;
 import android.os.Bundle;
+import android.util.Size;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,6 +19,8 @@ import androidx.camera.core.ExperimentalGetImage;
 import androidx.camera.core.ImageAnalysis;
 import androidx.camera.core.ImageProxy;
 import androidx.camera.core.Preview;
+import androidx.camera.core.resolutionselector.ResolutionSelector;
+import androidx.camera.core.resolutionselector.ResolutionStrategy;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.ViewModelProvider;
@@ -34,6 +38,7 @@ import com.novabank.novapay.core.ui.StateLayoutHelper;
 import com.novabank.novapay.core.util.QrHelper;
 import com.novabank.novapay.databinding.FragmentQrScannerBinding;
 
+import java.io.IOException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -53,7 +58,9 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
     private QrScannerViewModel viewModel;
     private StateLayoutHelper stateLayoutHelper;
     private ExecutorService cameraExecutor;
-    private BarcodeScanner barcodeScanner;
+    private volatile BarcodeScanner barcodeScanner;
+    private final ActivityResultLauncher<String> qrImagePicker =
+            registerForActivityResult(new ActivityResultContracts.GetContent(), this::scanQrImage);
 
     private final ActivityResultLauncher<String> cameraPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), granted -> {
@@ -97,6 +104,7 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
         b.btnBack.setOnClickListener(v -> NavHostFragment.findNavController(this).popBackStack());
         b.btnGrantCameraPermission.setOnClickListener(v ->
                 cameraPermissionLauncher.launch(Manifest.permission.CAMERA));
+        b.btnChooseQrImage.setOnClickListener(v -> qrImagePicker.launch("image/*"));
         b.btnApplyManualQr.setOnClickListener(v -> {
             String raw = b.etManualQrPayload.getText() != null
                     ? b.etManualQrPayload.getText().toString()
@@ -109,7 +117,6 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
             startCamera();
         } else {
             togglePermissionRationale(true);
-            cameraPermissionLauncher.launch(Manifest.permission.CAMERA);
         }
     }
 
@@ -142,10 +149,11 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
     }
 
     private void startCamera() {
+        View cameraView = requireView();
         ListenableFuture<ProcessCameraProvider> providerFuture =
                 ProcessCameraProvider.getInstance(requireContext());
         providerFuture.addListener(() -> {
-            if (!isAdded()) {
+            if (getView() != cameraView) {
                 return;
             }
             try {
@@ -164,6 +172,10 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
 
         ImageAnalysis analysis = new ImageAnalysis.Builder()
                 .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .setResolutionSelector(new ResolutionSelector.Builder()
+                        .setResolutionStrategy(new ResolutionStrategy(new Size(1280, 720),
+                                ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER))
+                        .build())
                 .build();
         analysis.setAnalyzer(cameraExecutor, this::analyzeFrame);
 
@@ -189,7 +201,8 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
     @androidx.annotation.OptIn(markerClass = ExperimentalGetImage.class)
     private void analyzeFrame(@NonNull ImageProxy imageProxy) {
         Image mediaImage = imageProxy.getImage();
-        if (mediaImage == null || barcodeScanner == null) {
+        BarcodeScanner scanner = barcodeScanner;
+        if (mediaImage == null || scanner == null) {
             imageProxy.close();
             return;
         }
@@ -197,20 +210,49 @@ public class QrScannerFragment extends BaseFragment<FragmentQrScannerBinding> {
                 mediaImage,
                 imageProxy.getImageInfo().getRotationDegrees()
         );
-        barcodeScanner.process(inputImage)
+        scanner.process(inputImage)
                 .addOnSuccessListener(barcodes -> {
-                    if (!isAdded() || barcodes == null) {
+                    if (barcodeScanner != scanner) {
                         return;
                     }
                     for (Barcode barcode : barcodes) {
                         String rawValue = barcode.getRawValue();
                         if (rawValue != null && !rawValue.isEmpty()) {
-                            requireActivity().runOnUiThread(() -> viewModel.onCameraScanRaw(rawValue));
-                            break;
+                            viewModel.onCameraScanRaw(rawValue);
                         }
                     }
                 })
                 .addOnCompleteListener(task -> imageProxy.close());
+    }
+
+    private void scanQrImage(@Nullable Uri uri) {
+        BarcodeScanner scanner = barcodeScanner;
+        if (uri == null || scanner == null) {
+            return;
+        }
+        try {
+            scanner.process(InputImage.fromFilePath(requireContext(), uri))
+                    .addOnSuccessListener(barcodes -> {
+                        if (barcodeScanner != scanner) {
+                            return;
+                        }
+                        for (Barcode barcode : barcodes) {
+                            String value = barcode.getRawValue();
+                            if (value != null && QrHelper.parseTransferQrPayload(value) != null) {
+                                viewModel.onManualSubmit(value);
+                                return;
+                            }
+                        }
+                        showSnackbar(getString(R.string.money_qr_invalid_payload));
+                    })
+                    .addOnFailureListener(error -> {
+                        if (barcodeScanner == scanner) {
+                            showSnackbar(getString(R.string.money_qr_image_error));
+                        }
+                    });
+        } catch (IOException error) {
+            showSnackbar(getString(R.string.money_qr_image_error));
+        }
     }
 
     private void deliverQrPayloadAndFinish(@Nullable QrHelper.QrTransferPayload payload) {

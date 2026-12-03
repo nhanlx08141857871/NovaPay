@@ -48,6 +48,8 @@
     <string name="money_qr_manual_hint">novapay://transfer?accountNumber=... hoặc số TK</string>
     <string name="money_qr_manual_apply">Áp dụng mã QR</string>
     <string name="money_qr_invalid_payload">Mã QR không hợp lệ hoặc không chứa số tài khoản nhận tiền.</string>
+    <string name="money_qr_choose_image">Chọn ảnh mã QR</string>
+    <string name="money_qr_image_error">Không đọc được ảnh. Hãy chọn ảnh mã QR rõ nét.</string>
     <string name="money_qr_applied_success">Đã điền thông tin người nhận từ mã QR.</string>
 
     <string name="money_dw_title">Nạp / Rút tiền &amp; Trả nợ vay</string>
