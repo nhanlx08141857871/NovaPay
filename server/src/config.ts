@@ -3,6 +3,8 @@ import admin from "firebase-admin";
 
 dotenv.config();
 
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+
 export interface AppConfig {
   port: number;
   firebaseProjectId: string;
@@ -43,7 +45,7 @@ export const config: AppConfig = {
   stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
   stripePublishableKey: (process.env.STRIPE_PUBLISHABLE_KEY || "").trim(),
   geminiApiKey: process.env.GEMINI_API_KEY || "",
-  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+  geminiModel: process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
 };
 
 let firebaseReady = false;

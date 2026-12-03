@@ -384,7 +384,7 @@ export async function generateChatReply(
     return buildRuleBasedReply(message, context);
   }
 
-  const model = (options.model ?? config.geminiModel).trim() || "gemini-2.5-flash";
+  const model = options.model?.trim() || config.geminiModel;
   const fetchImpl = options.fetchFn ?? fetch;
   const timeoutMs = options.timeoutMs ?? GEMINI_TIMEOUT_MS;
 

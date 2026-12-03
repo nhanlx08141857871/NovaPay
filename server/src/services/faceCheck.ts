@@ -1,6 +1,6 @@
-import { config } from "../config";
+import { config, DEFAULT_GEMINI_MODEL } from "../config";
 
-export const DEFAULT_FACE_CHECK_TIMEOUT_MS = 15_000;
+export const DEFAULT_FACE_CHECK_TIMEOUT_MS = 22_000;
 export const DEFAULT_CONFIDENCE_THRESHOLD = 0.8;
 
 /**
@@ -152,7 +152,7 @@ interface GeminiApiResponse {
 export function createFaceCheckService(deps?: FaceCheckServiceDeps): FaceCheckService {
   const fetchFn = deps?.fetchFn ?? fetch;
   const apiKey = (deps?.apiKey ?? config.geminiApiKey).trim();
-  const model = (deps?.model ?? config.geminiModel).trim() || "gemini-2.5-flash";
+  const model = (deps?.model ?? config.geminiModel).trim() || DEFAULT_GEMINI_MODEL;
   const timeoutMs = deps?.timeoutMs ?? DEFAULT_FACE_CHECK_TIMEOUT_MS;
   const confidenceThreshold = deps?.confidenceThreshold ?? DEFAULT_CONFIDENCE_THRESHOLD;
 
@@ -230,6 +230,9 @@ export function createFaceCheckService(deps?: FaceCheckServiceDeps): FaceCheckSe
             generationConfig: {
               responseMimeType: "application/json",
               temperature: 0.0,
+              ...(model === DEFAULT_GEMINI_MODEL
+                ? { thinkingConfig: { thinkingLevel: "MINIMAL" } }
+                : {}),
             },
           }),
           signal: controller.signal,
@@ -272,13 +275,16 @@ export function createFaceCheckService(deps?: FaceCheckServiceDeps): FaceCheckSe
           );
         }
       } catch (err) {
-        if (err instanceof FaceCheckUnavailableError || err instanceof EkycFaceNotFoundError) {
+        if (err instanceof FaceCheckUnavailableError) {
+          console.warn("[FaceCheck] Gemini request failed", { model, reason: err.reasonCode });
           throw err;
         }
         const isAbort =
           err instanceof Error && (err.name === "AbortError" || err.message.includes("aborted"));
+        const reason = isAbort ? "GEMINI_TIMEOUT" : "GEMINI_NETWORK_ERROR";
+        console.warn("[FaceCheck] Gemini request failed", { model, reason });
         throw new FaceCheckUnavailableError(
-          isAbort ? "GEMINI_TIMEOUT" : "GEMINI_NETWORK_ERROR",
+          reason,
           isAbort
             ? "Quá thời gian chờ đối chiếu khuôn mặt AI. Vui lòng kiểm tra kết nối mạng và thử lại."
             : "Không thể kết nối dịch vụ đối chiếu khuôn mặt AI lúc này. Vui lòng thử lại sau."

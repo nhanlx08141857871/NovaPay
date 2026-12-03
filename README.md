@@ -100,7 +100,7 @@ NovaPay vận hành trên kiến trúc **Hybrid Cloud** kết hợp **Clean Arch
 ┌────────────────────────────────┐        ┌─────────────────────────────────┐
 │   FIREBASE AUTH & FIRESTORE    │        │  BACKEND API (Node.js 20 + TS)  │
 │  - Custom Claims (role)        │◄──────►│  Triển khai: Render (HTTPS)     │
-│  - 15 Collections + 5 Subcolls │ Admin  │  ACID runTransaction + Limiter  │
+│  - 15 Collections & 3 Subcolls │ Admin  │  ACID runTransaction + Limiter  │
 │  - 5 Composite Indexes         │  SDK   │  Health Check: GET /health      │
 └────────────────────────────────┘        └─────┬──────────┬──────────┬─────┘
                                                 │          │          │
@@ -123,9 +123,9 @@ NovaPay vận hành trên kiến trúc **Hybrid Cloud** kết hợp **Clean Arch
 
 Phiên bản APK của **NovaPay** đã được cấu hình kết nối trực tiếp tới **Backend Render (HTTPS)** qua biến `SERVER_BASE_URL` trong [`app/build.gradle.kts`](app/build.gradle.kts), cho phép cài đặt và trải nghiệm ngay toàn bộ tính năng trên điện thoại Android thật:
 
-1. Tải tệp **`app-debug.apk`** *(hoặc **`novapay-release.apk`**)* về điện thoại Android (Android 8.0 / API 26 trở lên).
+1. Tải tệp **`app-debug.apk`** *(trong thư mục `app/build/outputs/apk/debug/app-debug.apk` sau khi build hoặc **`apk/NovaPay-debug.apk`** trong gói nộp bài)* về điện thoại Android (Android 8.0 / API 26 trở lên).
 2. Mở tệp `.apk` để cài đặt (cấp quyền *"Cài đặt ứng dụng không xác định"* nếu trình quản lý tệp yêu cầu).
-3. Mở **NovaPay**, cho phép quyền **Thông báo**, **Camera** (cho eKYC, FaceCheck, Quét QR) và **Vị trí** (cho Bản đồ chi nhánh), sau đó đăng nhập bằng một trong 4 tài khoản dưới đây.
+3. Mở **NovaPay**, cho phép quyền **Thông báo**, **Camera** (cho eKYC, FaceCheck, Quét QR) và **Vị trí** (cho Bản đồ chi nhánh), sau đó đăng nhập bằng một trong 4 tài khoản dưới đây (xem thêm kịch bản chạy thử từng bước tại [`demo.md`](demo.md)).
 
 ### 5.2 Danh sách 4 tài khoản Gmail thật nhận OTP (Đã loại bỏ hoàn toàn email ảo)
 
@@ -204,7 +204,7 @@ STRIPE_SECRET_KEY=sk_test_...
 
 # 4. Google Gemini API (phục vụ FaceCheck Multimodal & AI Chatbot)
 GEMINI_API_KEY=AIzaSy...
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 
 # 5. Bốn địa chỉ Gmail thật duy nhất cho 1 Officer & 3 Customer khi chạy npm run seed
 SEED_OFFICER_EMAIL=gmail-quan-tri-officer@gmail.com
@@ -214,7 +214,7 @@ SEED_MEMBER_3_EMAIL=gmail-thanh-vien-3@gmail.com
 ```
 
 #### Bước 4: Cấu hình khóa phía Android (`local.properties`)
-Mở tệp `local.properties` ở thư mục gốc dự án và bổ sung 3 khóa cho phép phía Client (tuyệt đối không đặt các khóa bí mật của Server vào đây):
+Khi mở thư mục dự án trong Android Studio và đồng bộ Gradle, IDE sẽ tự tạo tệp `local.properties` chứa đường dẫn `sdk.dir`. Mở tệp này tại thư mục gốc dự án và bổ sung 3 khóa cho phép phía Client (tuyệt đối không đặt các khóa bí mật của Server vào đây):
 ```properties
 # Khóa chỉ đường đi bộ OpenRouteService
 ORS_API_KEY=eyJvcmciOi...
@@ -277,34 +277,39 @@ npm run seed
 ```text
 NovaPay/
 ├── app/                                # Ứng dụng Android Native (100% Java 17 — 357 tệp .java, 53 XML Layouts)
-│   └── src/
-│       ├── main/
-│       │   ├── java/com/novabank/novapay/
-│       │   │   ├── core/               # AppResult, UiState, SingleLiveEvent, Hilt DI, Biometric, Keystore,
-│       │   │   │                       # SessionManager, BalanceAlertSubscriber, SystemNotificationHelper, PDF/QR Utils
-│       │   │   ├── domain/             # Pure Java 17: Models (long VND, Instant), 17 Repository Interfaces, 56 UseCases
-│       │   │   ├── data/               # Retrofit APIs, Firestore DataSources, DTOs, Mappers, 17 RepositoryImpls
-│       │   │   └── presentation/       # 28 màn hình MVVM (Auth, eKYC/FaceCheck, Customer, Notifications, Security, Officer)
-│       │   ├── res/                    # Material 3 Layouts, 3 Navigation Sub-graphs, Strings phân tách theo Module
-│       │   └── keepRules/rules.keep    # Quy tắc bảo vệ lớp DTO & Navigation Guard khi tối ưu hóa R8
-│       └── test/                       # 34 lớp kiểm thử đơn vị JUnit 4 (101 test cases)
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/novabank/novapay/
+│   │   │   │   ├── core/               # AppResult, UiState, SingleLiveEvent, Hilt DI, Biometric, Keystore,
+│   │   │   │   │                       # SessionManager, BalanceAlertSubscriber, SystemNotificationHelper, PDF/QR Utils
+│   │   │   │   ├── domain/             # Pure Java 17: Models (long VND, Instant), 17 Repository Interfaces, 56 UseCases
+│   │   │   │   ├── data/               # Retrofit APIs, Firestore DataSources, DTOs, Mappers, 17 RepositoryImpls
+│   │   │   │   └── presentation/       # 28 màn hình MVVM (Auth, eKYC/FaceCheck, Customer, Notifications, Security, Officer)
+│   │   │   ├── res/                    # Material 3 Layouts, nav_graph chính + 3 Navigation Sub-graphs, Strings theo Module
+│   │   │   └── keepRules/rules.keep    # Quy tắc bảo vệ lớp DTO & Navigation Guard khi tối ưu hóa R8
+│   │   └── test/                       # 34 lớp kiểm thử đơn vị JUnit 4 (101 test cases)
+│   └── build.gradle.kts                # Cấu hình Android Gradle Plugin, BuildConfig & Dependencies
 ├── server/                             # Backend Node.js 20+ + TypeScript + Express + Firebase Admin SDK
 │   ├── src/
 │   │   ├── middleware/                 # auth.ts (verifyIdToken + RBAC) & rateLimit.ts
 │   │   ├── routes/                     # accounts, transactions, payments, savings, security, ekyc, officer, ai
 │   │   └── services/                   # otp, pin, email (Brevo), faceCheck (Gemini), stripe, notifications, chatbot, officerAudit
 │   ├── scripts/                        # seed.ts, deployRules.ts, deployIndexes.ts, cleanupDrafts.ts, runTests.ts
-│   └── test/                           # 10 tệp kiểm thử tự động node:test + MockFirestore (66 test cases)
+│   ├── test/                           # 10 tệp kiểm thử tự động node:test + MockFirestore (66 test cases)
+│   └── .env.example                    # Mẫu biến môi trường cho Backend Server
 ├── docs/
-│   ├── DE_BAI.md & FinalProject_2026_2027.pdf          # Đề bài đồ án cuối kỳ môn Phát triển Ứng dụng Di động
-│   ├── MARKING.md & Marking.pdf                        # Bảng tiêu chí chấm điểm chi tiết (10/10)
+│   ├── FinalProject_2026_2027.pdf                      # Đề bài đồ án cuối kỳ môn Phát triển Ứng dụng Di động
+│   ├── Marking.pdf                                     # Bảng tiêu chí chấm điểm tham khảo
 │   ├── Ke_hoach_phan_chia_cong_viec_NovaPay_Ban_3.pdf  # Kế hoạch phân chia công việc nhóm
 │   ├── TEST_ACCOUNTS.md                                # Hướng dẫn 4 tài khoản Gmail thật & mã dữ liệu kiểm thử nhanh
 │   └── diagrams/                                       # 8 tệp sơ đồ PlantUML cốt lõi (.puml)
+├── gradle/                             # Gradle Wrapper (9.6.0) & Version Catalog (libs.versions.toml)
 ├── BaoCao_NovaPay.docx                 # Báo cáo đồ án cuối kỳ (bản Word nộp môn học)
-├── demo.md                             # Kịch bản kiểm thử và trình diễn ứng dụng
+├── demo.md                             # Kịch bản kiểm thử toàn diện & lời thoại demo ứng dụng
+├── README.md                           # Tài liệu tổng quan kiến trúc, cài đặt & cấu trúc dự án
 ├── firestore.rules                     # Quy tắc phân quyền bảo mật Cloud Firestore
-└── firestore.indexes.json              # Cấu hình 5 Composite Indexes tối ưu truy vấn Firestore
+├── firestore.indexes.json              # Cấu hình 5 Composite Indexes tối ưu truy vấn Firestore
+└── firebase.json & .firebaserc         # Cấu hình dự án Firebase & quy tắc triển khai Firestore
 ```
 
 ---

@@ -246,7 +246,7 @@ describe("Gemini FaceCheck Service", () => {
 
     const svc = createFaceCheckService({
       apiKey: "gemini-key",
-      model: "gemini-2.5-flash",
+      model: "gemini-3.5-flash-lite",
       fetchFn: async (input, init) => {
         capturedUrl = String(input);
         capturedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
@@ -277,7 +277,12 @@ describe("Gemini FaceCheck Service", () => {
     assert.equal(res.matched, true);
     assert.equal(res.manualAuditRequired, false);
     assert.equal(res.confidence, 0.91);
-    assert.ok(capturedUrl.includes("models/gemini-2.5-flash:generateContent"));
+    assert.ok(capturedUrl.includes("models/gemini-3.5-flash-lite:generateContent"));
+    assert.deepEqual(capturedBody.generationConfig, {
+      responseMimeType: "application/json",
+      temperature: 0.0,
+      thinkingConfig: { thinkingLevel: "MINIMAL" },
+    });
     assert.ok(capturedBody.systemInstruction);
     const contents = capturedBody.contents as Array<{ parts: Array<Record<string, unknown>> }>;
     const inlineParts = contents[0].parts.filter((p) => p.inline_data !== undefined);
