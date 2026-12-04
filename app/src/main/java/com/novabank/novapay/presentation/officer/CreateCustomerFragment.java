@@ -1,6 +1,7 @@
 package com.novabank.novapay.presentation.officer;
 
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -13,6 +14,7 @@ import com.google.android.material.datepicker.DateValidatorPointBackward;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.textfield.TextInputLayout;
 import com.novabank.novapay.R;
+import com.novabank.novapay.BuildConfig;
 import com.novabank.novapay.core.common.UiState;
 import com.novabank.novapay.core.ui.BaseFragment;
 import com.novabank.novapay.core.ui.StateLayoutHelper;
@@ -61,6 +63,18 @@ public class CreateCustomerFragment extends BaseFragment<FragmentCreateCustomerB
         );
 
         b.tilDob.setEndIconOnClickListener(v -> showDobPicker());
+        b.btnSimulateIdScan.setVisibility(BuildConfig.DEBUG ? View.VISIBLE : View.GONE);
+        b.btnSimulateIdScan.setOnClickListener(v -> {
+            b.etFullName.setText(R.string.officer_demo_id_name);
+            b.etNationalId.setText(R.string.officer_demo_id_number);
+            b.etDob.setText("2001-09-15");
+            b.etAddress.setText(R.string.officer_demo_id_address);
+            b.tilFullName.setError(null);
+            b.tilNationalId.setError(null);
+            b.tilDob.setError(null);
+            b.tilAddress.setError(null);
+            showSnackbar(getString(R.string.officer_demo_id_filled));
+        });
 
         b.btnSubmitCreateCustomer.setOnClickListener(v -> {
             String fullName = textOf(b.etFullName);

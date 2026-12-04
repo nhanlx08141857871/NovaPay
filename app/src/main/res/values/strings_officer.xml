@@ -101,6 +101,11 @@
     <string name="officer_create_customer_title">Tạo khách hàng mới</string>
     <string name="officer_create_customer_subtitle">Khởi tạo tài khoản ngân hàng &amp; ví thanh toán CHECKING mặc định</string>
     <string name="officer_customer_field_fullname">Họ và tên</string>
+    <string name="officer_demo_id_scan">Giả lập quét căn cước</string>
+    <string name="officer_demo_id_filled">Đã điền dữ liệu căn cước mẫu. Hãy kiểm tra trước khi tạo khách hàng.</string>
+    <string name="officer_demo_id_name">Khách Hàng Demo</string>
+    <string name="officer_demo_id_number">000000000001</string>
+    <string name="officer_demo_id_address">Địa chỉ mẫu, Quận 7, TP. Hồ Chí Minh</string>
     <string name="officer_customer_field_email">Email đăng nhập</string>
     <string name="officer_customer_field_phone">Số điện thoại</string>
     <string name="officer_customer_field_national_id">Số CMND / CCCD (9 hoặc 12 số)</string>

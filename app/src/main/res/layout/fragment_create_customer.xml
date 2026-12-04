@@ -48,6 +48,15 @@
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSimulateIdScan"
+                    style="@style/Widget.NovaPay.Button.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/officer_demo_id_scan"
+                    android:visibility="gone" />
+
                 <com.google.android.material.card.MaterialCardView
                     style="@style/Widget.NovaPay.Card.Outlined"
                     android:layout_width="match_parent"
