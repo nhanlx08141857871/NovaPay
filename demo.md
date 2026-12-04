@@ -28,7 +28,7 @@ Dùng **một điện thoại Android** và luân phiên đăng nhập hai vai t
 
 ### 0.2 Kiểm tra hạ tầng trước giờ G
 
-- [ ] **Đánh thức Backend Render:** Mở `https://novapay-api-3xco.onrender.com/health` trên trình duyệt, chờ phản hồi `200` `{"ok":true}` trước khi bắt đầu quay/thuyết trình (gói Free có thể mất ~50–60 giây ở request đầu tiên). Giữ sẵn tab **Logs** trên Render Dashboard nếu cần giải thích backend.
+- [ ] **Đánh thức Backend Render:** Mở `https://novapay-new.onrender.com/health` trên trình duyệt, chờ phản hồi `200` `{"ok":true}` trước khi bắt đầu quay/thuyết trình (gói Free có thể mất ~50–60 giây ở request đầu tiên). Giữ sẵn tab **Logs** trên Render Dashboard nếu cần giải thích backend.
 - [ ] **Firebase Console:** Mở sẵn [Firebase Console](https://console.firebase.google.com/project/novapay-71326/overview) để có thể đối chiếu realtime `users`, `accounts`, `ledger`, `audit_logs` khi giảng viên hỏi.
 - [ ] **Hộp thư Gmail:** Mở sẵn tab Gmail của tài khoản `SEED_MEMBER_3_EMAIL` trên máy tính hoặc hộp thư trên chính điện thoại để lấy **OTP 6 số** qua Brevo. Nếu dùng cùng máy, chuyển sang hộp thư rồi quay lại NovaPay trước khi mã hết hạn (kiểm tra cả *Hộp thư đến* và *Quảng cáo / Spam*). Khi quay màn hình, che/cắt đoạn hiển thị mật khẩu và hộp thư riêng tư.
 - [ ] **Cài APK và cấp quyền trên điện thoại:** Đảm bảo quyền **Thông báo**, **Camera**, **Vị trí** được bật; điện thoại đã thiết lập **vân tay / khóa màn hình** để demo `BiometricPrompt` và **Đăng nhập nhanh bằng Sinh trắc học**.
@@ -589,7 +589,7 @@ Trước khi đăng video, che các đoạn chứa mật khẩu, mã OTP, PIN, h
 
 | Hiện tượng | Nguyên nhân & Cách xử lý tại chỗ (30 giây) |
 | --- | --- |
-| **API quay lâu / lỗi timeout ở thao tác đầu** | Backend Render Free vừa ngủ đông → mở tab `https://novapay-api-3xco.onrender.com/health` chờ `{"ok":true}` rồi bấm thử lại. |
+| **API quay lâu / lỗi timeout ở thao tác đầu** | Backend Render Free vừa ngủ đông → mở tab `https://novapay-new.onrender.com/health` chờ `{"ok":true}` rồi bấm thử lại. |
 | **Gmail chưa thấy mã OTP** | Kiểm tra đúng email trong `server/.env` (tài khoản đang đăng nhập), mục **Spam / Quảng cáo**, rồi đợi nút **Gửi lại mã OTP** khả dụng. |
 | **Báo `EKYC_FACE_NOT_FOUND` khi test `> 5 triệu`** | Tài khoản mới chạy `seed` hoặc chưa có ảnh mặt thật → dùng Officer (**Quản lý khách hàng → Chụp hộ eKYC tại quầy** → **Duyệt eKYC**) để nạp đúng gương mặt người demo. |
 | **Báo `PIN_REQUIRED` khi test `> 5 triệu`** | Tài khoản chưa cài Smart PIN → vào **Cá nhân → Cài đặt Bảo mật → Lưu mã PIN giao dịch** 6 số rồi thử lại giao dịch. |
